@@ -438,6 +438,7 @@
         <span id="noiseStatus" style="color:#5efca2;">Noise: 0%</span>
         <span id="syncStatus" style="color:#ffd166;">Sync: --</span>
         <span id="camoStatus" style="color:#5efca2;">Camo: ✓ Hidden</span>
+        <span id="stealthStatus" style="color:#5efca2;">Stealth: SAFE</span>
       </div>
     </div>
     <div class="badge controls">
@@ -562,6 +563,7 @@
     const noiseStatusEl = document.getElementById("noiseStatus");
     const syncStatusEl = document.getElementById("syncStatus");
     const camoStatusEl = document.getElementById("camoStatus");
+    const stealthStatusEl = document.getElementById("stealthStatus");
     const victoryOverlay = document.getElementById("victoryOverlay");
     const playAgainBtn = document.getElementById("playAgainBtn");
     const dialWrap = document.getElementById("dialWrap");
@@ -1873,16 +1875,31 @@
         syncStatusEl.style.color = lanesSynced ? "#5efca2" : "#ffd166";
       }
 
-      // Calculate mechanical noise level (0..100%) from combined belt speeds + sharp dial turns
+      // Calculate mechanical noise level (0..100%) from combined belt speeds + sharp dial turns + predator chirp
       dialNoiseSpike = Math.max(0, dialNoiseSpike - 36 * dt);
       const avgMult = (speedMultA + speedMultB) / 2;
       const baseNoise = ((avgMult - 0.25) / 2.25) * 100;
-      noiseLevel = Math.min(100, Math.max(0, Math.round(baseNoise + dialNoiseSpike)));
+      const camoPenalty = predatorDetected ? 18 : 0;
+      noiseLevel = Math.min(100, Math.max(0, Math.round(baseNoise + dialNoiseSpike + camoPenalty)));
       const noiseAlert = noiseLevel >= NOISE_THRESHOLD;
+      const stealthCompromised = noiseAlert && predatorDetected;
       if (noiseStatusEl) {
         const spikeTag = dialNoiseSpike > 12 ? " (Dial!)" : "";
         noiseStatusEl.textContent = noiseAlert ? `Noise: ${noiseLevel}% ⚠${spikeTag}` : `Noise: ${noiseLevel}%${spikeTag}`;
         noiseStatusEl.style.color = noiseAlert ? "#ff6b6b" : noiseLevel > 48 ? "#ffd166" : "#5efca2";
+      }
+      if (stealthStatusEl) {
+        if (stealthCompromised) {
+          stealthStatusEl.textContent = "Stealth: COMPROMISED!";
+          stealthStatusEl.style.color = "#ff4d6d";
+          zonePill.textContent = "COMPROMISED! Match vine hue & quiet the belts now.";
+        } else if (noiseAlert || predatorDetected) {
+          stealthStatusEl.textContent = "Stealth: CAUTION";
+          stealthStatusEl.style.color = "#ffd166";
+        } else {
+          stealthStatusEl.textContent = "Stealth: SAFE";
+          stealthStatusEl.style.color = "#5efca2";
+        }
       }
 
       // Update patrolling sound-sensitive sentries along the central walkway
