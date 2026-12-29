@@ -428,8 +428,8 @@
 
   <div class="hud">
     <div class="badge">
-      <h1>Chromatic Jungle</h1>
-      <p>Tune the Pigment Rheostat to control belt speeds &amp; prevent cargo collisions.</p>
+      <h1>Chromatic Jungle — Quiet Challenge</h1>
+      <p>Make gentle, quiet dial turns to keep Noise &lt;68%, Gap ≥62px, and prevent collisions across both lanes.</p>
       <div style="display:flex;gap:12px;margin-top:6px;font-size:11.5px;font-weight:600;flex-wrap:wrap;">
         <span style="color:#5efca2;">Safe Passes: <span id="safeCount">0</span>/6</span>
         <span style="color:#ff7b7b;">Collisions: <span id="collisionCount">0</span></span>
@@ -686,6 +686,9 @@
 
       if (fromUser && Math.abs(delta) > 0.1) {
         rheostat.movedAmount += Math.abs(delta);
+        if (Math.abs(delta) > 10) {
+          dialNoiseSpike = Math.min(48, dialNoiseSpike + (Math.abs(delta) - 10) * 1.4);
+        }
         if (rheostat.tutorialStep === 1 && rheostat.movedAmount >= 25) {
           rheostat.tutorialStep = 2;
           tutorialText.innerHTML = `<strong>Step 2:</strong> Now align the pointer with the glowing <strong>${hueName(rheostat.targetHue)}</strong> dot (${rheostat.targetHue}°).`;
@@ -727,7 +730,12 @@
     }
 
     function setRheostatHueB(newHue) {
+      const prev = rheostatB.hue;
       const next = ((newHue % 360) + 360) % 360;
+      const delta = Math.abs(((next - prev + 540) % 360) - 180);
+      if (delta > 10) {
+        dialNoiseSpike = Math.min(48, dialNoiseSpike + (delta - 10) * 1.4);
+      }
       rheostatB.hue = next;
       player.targetHue = next;
       updateDialUIB();
@@ -828,7 +836,12 @@
     }
 
     function setRheostatHueB(newHue) {
+      const prev = rheostatB.hue;
       const next = ((newHue % 360) + 360) % 360;
+      const delta = Math.abs(((next - prev + 540) % 360) - 180);
+      if (delta > 10) {
+        dialNoiseSpike = Math.min(48, dialNoiseSpike + (delta - 10) * 1.4);
+      }
       rheostatB.hue = next;
       player.targetHue = next;
       updateDialUIB();
@@ -887,7 +900,12 @@
     }
 
     function setRheostatHueB(newHue) {
+      const prev = rheostatB.hue;
       const next = ((newHue % 360) + 360) % 360;
+      const delta = Math.abs(((next - prev + 540) % 360) - 180);
+      if (delta > 10) {
+        dialNoiseSpike = Math.min(48, dialNoiseSpike + (delta - 10) * 1.4);
+      }
       rheostatB.hue = next;
       player.targetHue = next;
       updateDialUIB();
@@ -992,7 +1010,8 @@
     let closestPair = null; // { ax, ay, bx, by, dist, safe }
 
     // Sound-sensitive sentries patrolling the central walkway
-    let noiseLevel = 0; // 0..100 from combined conveyor belt mechanical speed
+    let noiseLevel = 0; // 0..100 from combined conveyor belt mechanical speed + dial spike
+    let dialNoiseSpike = 0; // Added when player turns either rheostat dial too quickly
     const NOISE_THRESHOLD = 68;
     const sentries = [
       { x: WORLD_W / 2 - 68, y: 200, minY: 165, maxY: 590, speed: 68, dir: 1, alert: false, r: 16 },
@@ -1755,12 +1774,15 @@
       if (beltSpeedReadout) beltSpeedReadout.textContent = `${speedMultA.toFixed(1)}×`;
       if (beltSpeedReadoutB) beltSpeedReadoutB.textContent = `${speedMultB.toFixed(1)}×`;
 
-      // Calculate mechanical noise level (0..100%) from combined belt speeds
+      // Calculate mechanical noise level (0..100%) from combined belt speeds + sharp dial turns
+      dialNoiseSpike = Math.max(0, dialNoiseSpike - 36 * dt);
       const avgMult = (speedMultA + speedMultB) / 2;
-      noiseLevel = Math.min(100, Math.max(0, Math.round(((avgMult - 0.25) / 2.25) * 100)));
+      const baseNoise = ((avgMult - 0.25) / 2.25) * 100;
+      noiseLevel = Math.min(100, Math.max(0, Math.round(baseNoise + dialNoiseSpike)));
       const noiseAlert = noiseLevel >= NOISE_THRESHOLD;
       if (noiseStatusEl) {
-        noiseStatusEl.textContent = noiseAlert ? `Noise: ${noiseLevel}% ⚠` : `Noise: ${noiseLevel}%`;
+        const spikeTag = dialNoiseSpike > 12 ? " (Dial!)" : "";
+        noiseStatusEl.textContent = noiseAlert ? `Noise: ${noiseLevel}% ⚠${spikeTag}` : `Noise: ${noiseLevel}%${spikeTag}`;
         noiseStatusEl.style.color = noiseAlert ? "#ff6b6b" : noiseLevel > 48 ? "#ffd166" : "#5efca2";
       }
 
@@ -2000,7 +2022,12 @@
     }
 
     function setRheostatHueB(newHue) {
+      const prev = rheostatB.hue;
       const next = ((newHue % 360) + 360) % 360;
+      const delta = Math.abs(((next - prev + 540) % 360) - 180);
+      if (delta > 10) {
+        dialNoiseSpike = Math.min(48, dialNoiseSpike + (delta - 10) * 1.4);
+      }
       rheostatB.hue = next;
       player.targetHue = next;
       updateDialUIB();
