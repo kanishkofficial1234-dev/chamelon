@@ -436,6 +436,7 @@
         <span style="color:#ffd166;">Hazards: <span id="hazardCount">0</span></span>
         <span id="gapStatus" style="color:#5efca2;">Gap: --</span>
         <span id="noiseStatus" style="color:#5efca2;">Noise: 0%</span>
+        <span id="syncStatus" style="color:#ffd166;">Sync: --</span>
       </div>
     </div>
     <div class="badge controls">
@@ -449,8 +450,8 @@
       <div class="eyebrow">Tutorial Complete</div>
       <h2>Jungle Mastered!</h2>
       <p>
-        You transported every object across the conveyor belts without a single collision
-        or jungle hazard activation. You're ready to explore the Chromatic Jungle!
+        You synchronized both conveyor lanes quietly without waking the patrolling sentries,
+        preventing collisions and jungle hazards across the Chromatic Jungle!
       </p>
       <button id="playAgainBtn" class="start-btn">Play Again</button>
     </div>
@@ -558,6 +559,7 @@
     const hazardCountEl = document.getElementById("hazardCount");
     const gapStatusEl = document.getElementById("gapStatus");
     const noiseStatusEl = document.getElementById("noiseStatus");
+    const syncStatusEl = document.getElementById("syncStatus");
     const victoryOverlay = document.getElementById("victoryOverlay");
     const playAgainBtn = document.getElementById("playAgainBtn");
     const dialWrap = document.getElementById("dialWrap");
@@ -1774,6 +1776,14 @@
       if (beltSpeedReadout) beltSpeedReadout.textContent = `${speedMultA.toFixed(1)}×`;
       if (beltSpeedReadoutB) beltSpeedReadoutB.textContent = `${speedMultB.toFixed(1)}×`;
 
+      // Track speed synchronization between Lane A and Lane B
+      const syncDiff = Math.abs(speedMultA - speedMultB);
+      const lanesSynced = syncDiff <= 0.15;
+      if (syncStatusEl) {
+        syncStatusEl.textContent = lanesSynced ? "Sync: ✓" : `Sync: Δ${syncDiff.toFixed(1)}×`;
+        syncStatusEl.style.color = lanesSynced ? "#5efca2" : "#ffd166";
+      }
+
       // Calculate mechanical noise level (0..100%) from combined belt speeds + sharp dial turns
       dialNoiseSpike = Math.max(0, dialNoiseSpike - 36 * dt);
       const avgMult = (speedMultA + speedMultB) / 2;
@@ -1881,6 +1891,8 @@
             if (!tutorialComplete) {
               if (noiseLevel >= NOISE_THRESHOLD) {
                 zonePill.textContent = `Sentries alerted (${noiseLevel}% noise)! Quiet the belts to score safe passes.`;
+              } else if (!lanesSynced) {
+                zonePill.textContent = `Lanes out of sync (Δ${syncDiff.toFixed(1)}×)! Match Lane A & B speeds.`;
               } else if (closestPair && !closestPair.safe) {
                 zonePill.textContent = `Objects too close (${Math.round(closestPair.dist)}px)! Adjust Lane A/B dials to keep ${SAFE_GAP}px+ gap.`;
               } else {
