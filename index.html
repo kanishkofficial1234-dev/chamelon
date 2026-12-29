@@ -213,6 +213,208 @@
       z-index: 10;
       transition: border-color 0.25s ease;
     }
+
+    /* Pigment Shift Rheostat */
+    .rheostat-panel {
+      position: fixed;
+      right: 18px;
+      bottom: 22px;
+      width: 220px;
+      background: rgba(11, 32, 26, 0.86);
+      border: 1px solid rgba(114, 255, 214, 0.42);
+      border-radius: 20px;
+      padding: 14px 14px 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+      z-index: 15;
+      user-select: none;
+      color: #ecfff8;
+    }
+
+    .rheostat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .rheostat-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #7bf1a8;
+    }
+
+    .rheostat-readout {
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .dial-wrap {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .dial-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(
+        hsl(0, 90%, 60%),
+        hsl(60, 90%, 60%),
+        hsl(120, 90%, 60%),
+        hsl(180, 90%, 60%),
+        hsl(240, 90%, 60%),
+        hsl(300, 90%, 60%),
+        hsl(360, 90%, 60%)
+      );
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.35) inset;
+      padding: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dial-target-marker {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: #ff6bd6;
+      box-shadow: 0 0 10px #fff;
+      top: 50%;
+      left: 50%;
+      transform-origin: center center;
+      pointer-events: none;
+      z-index: 3;
+      transition: opacity 0.25s ease;
+    }
+
+    .dial-knob {
+      position: relative;
+      width: 94px;
+      height: 94px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #31544a, #132922 72%);
+      border: 2px solid #d9b45a;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 6px rgba(255, 255, 255, 0.2);
+      cursor: grab;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dial-knob:active {
+      cursor: grabbing;
+    }
+
+    .dial-pointer {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 6px;
+      height: 22px;
+      margin-left: -3px;
+      border-radius: 999px;
+      background: #5efca2;
+      box-shadow: 0 0 10px #5efca2;
+    }
+
+    .dial-center-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 14px currentColor;
+      pointer-events: none;
+    }
+
+    .rheostat-keys {
+      text-align: center;
+      font-size: 11px;
+      color: #c2efe0;
+      margin-bottom: 8px;
+    }
+
+    .rheostat-tutorial {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(114, 255, 214, 0.28);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      line-height: 1.4;
+      color: #e2fff5;
+    }
+
+    .rheostat-tutorial strong {
+      color: #ffe066;
+    }
+
+    .rheostat-tutorial.done {
+      border-color: rgba(94, 252, 162, 0.65);
+      background: rgba(94, 252, 162, 0.14);
+    }
+
+    .tutorial-steps {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .step-dot {
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      transition: background 0.25s ease;
+    }
+
+    .step-dot.active {
+      background: #ffe066;
+    }
+
+    .step-dot.done {
+      background: #5efca2;
+    }
+
+    .replay-btn {
+      margin-top: 7px;
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid rgba(114, 255, 214, 0.4);
+      border-radius: 8px;
+      background: rgba(94, 252, 162, 0.12);
+      color: #d6fff0;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .replay-btn:hover {
+      background: rgba(94, 252, 162, 0.22);
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 224, 102, 0.65); }
+      50% { box-shadow: 0 0 0 9px rgba(255, 224, 102, 0); }
+    }
+
+    .dial-wrap.guide-pulse .dial-ring {
+      animation: pulseRing 1.6s ease-in-out infinite;
+    }
   </style>
 </head>
 <body>
@@ -230,6 +432,37 @@
   </div>
 
   <div id="zonePill" class="zone-pill">Entering the Central Walkway…</div>
+
+  <!-- Pigment Shift Rheostat Control -->
+  <aside id="rheostatPanel" class="rheostat-panel" aria-label="Pigment Shift Rheostat">
+    <div class="rheostat-header">
+      <span class="rheostat-title">Pigment Rheostat</span>
+      <span id="dialReadout" class="rheostat-readout">148° Emerald</span>
+    </div>
+
+    <div id="dialWrap" class="dial-wrap guide-pulse">
+      <div class="dial-ring"></div>
+      <div id="targetMarker" class="dial-target-marker" title="Target hue"></div>
+      <div id="dialKnob" class="dial-knob" role="slider" aria-label="Color shift adjustment dial" aria-valuemin="0" aria-valuemax="359" aria-valuenow="148" tabindex="0">
+        <div id="dialPointer" class="dial-pointer"></div>
+        <div id="dialSwatch" class="dial-center-swatch" style="background:#5efca2;color:#5efca2;"></div>
+      </div>
+    </div>
+
+    <div class="rheostat-keys">
+      Drag dial • Scroll • <span class="key">Q</span> / <span class="key">E</span>
+    </div>
+
+    <div id="tutorialBox" class="rheostat-tutorial">
+      <div id="tutorialText"><strong>Step 1:</strong> Drag the dial, scroll over it, or press <strong>Q / E</strong> to shift your pigment.</div>
+      <div class="tutorial-steps">
+        <div id="dot1" class="step-dot active"></div>
+        <div id="dot2" class="step-dot"></div>
+        <div id="dot3" class="step-dot"></div>
+      </div>
+      <button id="replayTutorialBtn" class="replay-btn" hidden>Replay Dial Tutorial</button>
+    </div>
+  </aside>
 
   <div id="introOverlay" class="intro-overlay">
     <div class="intro-card">
@@ -265,6 +498,18 @@
     const startBtn = document.getElementById("startBtn");
     const hueSwatch = document.getElementById("hueSwatch");
     const zonePill = document.getElementById("zonePill");
+    const dialWrap = document.getElementById("dialWrap");
+    const dialKnob = document.getElementById("dialKnob");
+    const dialPointer = document.getElementById("dialPointer");
+    const dialSwatch = document.getElementById("dialSwatch");
+    const dialReadout = document.getElementById("dialReadout");
+    const targetMarker = document.getElementById("targetMarker");
+    const tutorialBox = document.getElementById("tutorialBox");
+    const tutorialText = document.getElementById("tutorialText");
+    const dot1 = document.getElementById("dot1");
+    const dot2 = document.getElementById("dot2");
+    const dot3 = document.getElementById("dot3");
+    const replayTutorialBtn = document.getElementById("replayTutorialBtn");
 
     let W = window.innerWidth;
     let H = window.innerHeight;
@@ -321,6 +566,125 @@
       introOverlay.classList.add("hidden");
     }
     startBtn.addEventListener("click", dismissIntro);
+
+    // Pigment Shift Rheostat state & tutorial
+    const rheostat = {
+      hue: 148,
+      dragging: false,
+      tutorialStep: 1, // 1 = rotate dial, 2 = tune to target hue, 3 = complete
+      movedAmount: 0,
+      targetHue: 305, // Vibrant Magenta target to teach precision tuning
+    };
+
+    function hueName(h) {
+      const n = ((h % 360) + 360) % 360;
+      if (n < 22 || n >= 340) return "Crimson";
+      if (n < 48) return "Amber";
+      if (n < 78) return "Gold";
+      if (n < 155) return "Emerald";
+      if (n < 205) return "Cyan";
+      if (n < 255) return "Cobalt";
+      if (n < 295) return "Violet";
+      return "Magenta";
+    }
+
+    function updateDialUI() {
+      const h = ((rheostat.hue % 360) + 360) % 360;
+      const color = `hsl(${Math.round(h)}, 88%, 58%)`;
+      dialKnob.style.transform = `rotate(${h}deg)`;
+      dialKnob.setAttribute("aria-valuenow", String(Math.round(h)));
+      dialPointer.style.background = color;
+      dialPointer.style.boxShadow = `0 0 10px ${color}`;
+      dialSwatch.style.background = color;
+      dialSwatch.style.color = color;
+      dialReadout.textContent = `${Math.round(h)}° ${hueName(h)}`;
+
+      // Place target marker on the outer chromatic ring
+      const rad = (rheostat.targetHue - 90) * (Math.PI / 180);
+      const r = 57;
+      targetMarker.style.transform = `translate(${Math.cos(rad) * r - 6}px, ${Math.sin(rad) * r - 6}px)`;
+      targetMarker.style.background = `hsl(${rheostat.targetHue}, 90%, 62%)`;
+      targetMarker.style.opacity = rheostat.tutorialStep === 2 ? "1" : "0.25";
+    }
+
+    function setRheostatHue(newHue, fromUser = true) {
+      const prev = rheostat.hue;
+      const next = ((newHue % 360) + 360) % 360;
+      let delta = ((next - prev + 540) % 360) - 180;
+      rheostat.hue = next;
+      player.targetHue = next;
+
+      if (fromUser && Math.abs(delta) > 0.1) {
+        rheostat.movedAmount += Math.abs(delta);
+        if (rheostat.tutorialStep === 1 && rheostat.movedAmount >= 25) {
+          rheostat.tutorialStep = 2;
+          tutorialText.innerHTML = `<strong>Step 2:</strong> Now align the pointer with the glowing <strong>${hueName(rheostat.targetHue)}</strong> dot (${rheostat.targetHue}°).`;
+          dot1.className = "step-dot done";
+          dot2.className = "step-dot active";
+        }
+        if (rheostat.tutorialStep === 2) {
+          const diff = Math.abs(((next - rheostat.targetHue + 540) % 360) - 180);
+          if (diff <= 14) {
+            rheostat.tutorialStep = 3;
+            tutorialBox.classList.add("done");
+            dialWrap.classList.remove("guide-pulse");
+            tutorialText.innerHTML = `<strong>Calibrated!</strong> You mastered the Pigment Shift Rheostat. Dial freely anytime.`;
+            dot1.className = "step-dot done";
+            dot2.className = "step-dot done";
+            dot3.className = "step-dot done";
+            replayTutorialBtn.hidden = false;
+          }
+        }
+      }
+      updateDialUI();
+    }
+
+    function pointerToHue(e) {
+      const rect = dialWrap.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
+      return (angle + 360) % 360;
+    }
+
+    dialKnob.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      rheostat.dragging = true;
+      dialKnob.setPointerCapture(e.pointerId);
+      setRheostatHue(pointerToHue(e), true);
+    });
+    dialKnob.addEventListener("pointermove", (e) => {
+      if (!rheostat.dragging) return;
+      e.stopPropagation();
+      setRheostatHue(pointerToHue(e), true);
+    });
+    dialKnob.addEventListener("pointerup", (e) => {
+      rheostat.dragging = false;
+      try { dialKnob.releasePointerCapture(e.pointerId); } catch {}
+    });
+
+    dialWrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const step = e.deltaY > 0 ? 10 : -10;
+      setRheostatHue(rheostat.hue + step, true);
+    }, { passive: false });
+
+    replayTutorialBtn.addEventListener("click", () => {
+      rheostat.tutorialStep = 1;
+      rheostat.movedAmount = 0;
+      rheostat.targetHue = (Math.round(rheostat.hue) + 150) % 360;
+      tutorialBox.classList.remove("done");
+      dialWrap.classList.add("guide-pulse");
+      tutorialText.innerHTML = `<strong>Step 1:</strong> Drag the dial, scroll over it, or press <strong>Q / E</strong> to shift your pigment.`;
+      dot1.className = "step-dot active";
+      dot2.className = "step-dot";
+      dot3.className = "step-dot";
+      replayTutorialBtn.hidden = true;
+      updateDialUI();
+    });
+
+    updateDialUI();
 
     // Player (Chameleon)
     const player = {
@@ -879,6 +1243,14 @@
         player.walkPhase += dt * 13;
       }
 
+      // Keyboard control for the Pigment Shift Rheostat (Q / E)
+      if (keys.has("q")) {
+        setRheostatHue(rheostat.hue - 110 * dt, true);
+      }
+      if (keys.has("e")) {
+        setRheostatHue(rheostat.hue + 110 * dt, true);
+      }
+
       // Check proximity to chromatic vines for color shifting
       let nearVine = false;
       for (const v of vines) {
@@ -886,6 +1258,8 @@
         const dist = Math.hypot(player.x - v.tipX, player.y - v.tipY);
         if (dist < 78) {
           player.targetHue = v.activeHue;
+          rheostat.hue = v.activeHue;
+          updateDialUI();
           nearVine = true;
           activeZone = "Brushing a Chromatic Vine — Color Shifting!";
         }
