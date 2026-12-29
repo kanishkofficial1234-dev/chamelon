@@ -1993,7 +1993,7 @@
 
       // Update patrolling sound-sensitive sentries along the central walkway
       for (const s of sentries) {
-        const patrolSpeed = noiseAlert ? s.speed * 1.9 : s.speed;
+        const patrolSpeed = (noiseAlert ? s.speed * 1.9 : s.speed) * escalation;
         s.y += s.dir * patrolSpeed * dt;
         if (s.y > s.maxY) { s.y = s.maxY; s.dir = -1; }
         if (s.y < s.minY) { s.y = s.minY; s.dir = 1; }
@@ -2003,9 +2003,12 @@
         zonePill.textContent = `Excessive noise (${noiseLevel}%)! Sentries alerted — slow the belts.`;
       }
 
+      // Escalating difficulty as safePasses increases (faster crossing pods & sentries)
+      const escalation = 1 + safePasses * 0.08;
+
       // Update crossing pods
       for (const pod of crossingPods) {
-        pod.y = pod.baseY + Math.sin(time * pod.speed + pod.phase) * pod.amp;
+        pod.y = pod.baseY + Math.sin(time * pod.speed * escalation + pod.phase) * pod.amp;
       }
 
       // Compute closest horizontal spacing between Lane A and Lane B moving objects
