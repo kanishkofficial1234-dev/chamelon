@@ -439,6 +439,7 @@
         <span id="syncStatus" style="color:#ffd166;">Sync: --</span>
         <span id="camoStatus" style="color:#5efca2;">Camo: ✓ Hidden</span>
         <span id="stealthStatus" style="color:#5efca2;">Stealth: SAFE</span>
+        <span id="eventStatus" style="color:#7bf1a8;">Phase: Calm Canopy</span>
       </div>
     </div>
     <div class="badge controls">
@@ -571,6 +572,7 @@
     const syncStatusEl = document.getElementById("syncStatus");
     const camoStatusEl = document.getElementById("camoStatus");
     const stealthStatusEl = document.getElementById("stealthStatus");
+    const eventStatusEl = document.getElementById("eventStatus");
     const victoryOverlay = document.getElementById("victoryOverlay");
     const playAgainBtn = document.getElementById("playAgainBtn");
     const dialWrap = document.getElementById("dialWrap");
@@ -1912,13 +1914,30 @@
         syncStatusEl.style.color = lanesSynced ? "#5efca2" : "#ffd166";
       }
 
+      // Dynamic escalating challenge phase requiring simultaneous speed, camo & noise control
+      const phaseIdx = Math.floor(time / 14) % 3;
+      const activeNoiseThreshold = phaseIdx === 2 ? 58 : NOISE_THRESHOLD;
+      const activeCamoTolerance = phaseIdx === 1 ? 35 : 45;
+      if (eventStatusEl) {
+        if (phaseIdx === 0) {
+          eventStatusEl.textContent = "Phase: Calm Canopy";
+          eventStatusEl.style.color = "#7bf1a8";
+        } else if (phaseIdx === 1) {
+          eventStatusEl.textContent = "Phase: Predator Surge! (Tight Camo ±35°)";
+          eventStatusEl.style.color = "#ff85de";
+        } else {
+          eventStatusEl.textContent = "Phase: Acoustic Sweep! (Noise <58%)";
+          eventStatusEl.style.color = "#ffd166";
+        }
+      }
+
       // Calculate mechanical noise level (0..100%) from combined belt speeds + sharp dial turns + predator chirp
       dialNoiseSpike = Math.max(0, dialNoiseSpike - 36 * dt);
       const avgMult = (speedMultA + speedMultB) / 2;
       const baseNoise = ((avgMult - 0.25) / 2.25) * 100;
       const camoPenalty = predatorDetected ? 18 : 0;
       noiseLevel = Math.min(100, Math.max(0, Math.round(baseNoise + dialNoiseSpike + camoPenalty)));
-      const noiseAlert = noiseLevel >= NOISE_THRESHOLD;
+      const noiseAlert = noiseLevel >= activeNoiseThreshold;
       const stealthCompromised = noiseAlert && predatorDetected;
       if (noiseStatusEl) {
         const spikeTag = dialNoiseSpike > 12 ? " (Dial!)" : "";
@@ -2238,7 +2257,7 @@
       }
       if (nearestEyeVine) {
         const hueDiff = Math.abs(((player.hue - nearestEyeVine.activeHue + 540) % 360) - 180);
-        predatorDetected = hueDiff > 45;
+        predatorDetected = hueDiff > (Math.floor(time / 14) % 3 === 1 ? 35 : 45);
         spottingVine = predatorDetected ? nearestEyeVine : null;
         if (camoStatusEl) {
           camoStatusEl.textContent = predatorDetected
