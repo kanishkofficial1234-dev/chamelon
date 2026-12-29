@@ -463,6 +463,7 @@
         <div class="feature"><strong>0 Collisions</strong><span>Synced &amp; spaced</span></div>
       </div>
       <button id="playAgainBtn" class="start-btn">Play Again</button>
+      <button id="ultimateBtn" class="start-btn" style="margin-left:10px;background:linear-gradient(90deg,#ff6bd6,#ffe066,#53e3ff);">Unlock Ultimate Arena</button>
     </div>
   </div>
 
@@ -575,6 +576,7 @@
     const eventStatusEl = document.getElementById("eventStatus");
     const victoryOverlay = document.getElementById("victoryOverlay");
     const playAgainBtn = document.getElementById("playAgainBtn");
+    const ultimateBtn = document.getElementById("ultimateBtn");
     const dialWrap = document.getElementById("dialWrap");
     const dialKnob = document.getElementById("dialKnob");
     const dialPointer = document.getElementById("dialPointer");
@@ -1069,6 +1071,37 @@
       zonePill.textContent = "Tutorial reset — transport 6 objects safely!";
     }
     playAgainBtn.addEventListener("click", resetTutorialRun);
+
+    let ultimateUnlocked = false;
+    function unlockUltimateArena() {
+      if (!ultimateUnlocked) {
+        ultimateUnlocked = true;
+        // Add 4th biome: Ultimate Chromatic Arena
+        biomes.push({
+          name: "Ultimate Arena",
+          top: "#091f2c",
+          mid: "#133b3a",
+          bot: "#0a1c1a",
+          beam: "rgba(255, 112, 217, 0.16)",
+          ring: "rgba(94, 252, 162, 0.25)",
+        });
+        biomeIndex = biomes.length - 1;
+        if (biomeBtn) biomeBtn.textContent = "Biome: Ultimate Arena";
+
+        // Add complex crisscrossing vines with hidden predator eyes
+        vines.push(
+          { x: 185, y: 0, len: 295, hue: 35,  amp: 34, speed: 1.4, phase: 0.5, hasEyes: true },
+          { x: 640, y: 0, len: 240, hue: 310, amp: 28, speed: 1.35, phase: 2.2, hasEyes: true },
+          { x: 1095, y: 0, len: 295, hue: 190, amp: 34, speed: 1.4, phase: 4.1, hasEyes: true }
+        );
+
+        // Add a 3rd crossing pod on Lane C (Deep Canopy)
+        crossingPods.push({ x: 640, baseY: 492, amp: 48, speed: 1.8, phase: 1.2, r: 17, y: 492, color: "#53e3ff" });
+      }
+      resetTutorialRun();
+      zonePill.textContent = "Ultimate Chromatic Jungle Arena Unlocked! All 3 networks & predator vines active.";
+    }
+    if (ultimateBtn) ultimateBtn.addEventListener("click", unlockUltimateArena);
 
     // Chromatic Vines anchored across the jungle & overhanging the walkway
     const vines = [
