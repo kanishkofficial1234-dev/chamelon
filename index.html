@@ -435,6 +435,7 @@
         <span style="color:#ff7b7b;">Collisions: <span id="collisionCount">0</span></span>
         <span style="color:#ffd166;">Hazards: <span id="hazardCount">0</span></span>
         <span id="gapStatus" style="color:#5efca2;">Gap: --</span>
+        <span id="noiseStatus" style="color:#5efca2;">Noise: 0%</span>
       </div>
     </div>
     <div class="badge controls">
@@ -556,6 +557,7 @@
     const collisionCountEl = document.getElementById("collisionCount");
     const hazardCountEl = document.getElementById("hazardCount");
     const gapStatusEl = document.getElementById("gapStatus");
+    const noiseStatusEl = document.getElementById("noiseStatus");
     const victoryOverlay = document.getElementById("victoryOverlay");
     const playAgainBtn = document.getElementById("playAgainBtn");
     const dialWrap = document.getElementById("dialWrap");
@@ -989,6 +991,14 @@
     const SAFE_GAP = 62;
     let closestPair = null; // { ax, ay, bx, by, dist, safe }
 
+    // Sound-sensitive sentries patrolling the central walkway
+    let noiseLevel = 0; // 0..100 from combined conveyor belt mechanical speed
+    const NOISE_THRESHOLD = 68;
+    const sentries = [
+      { x: WORLD_W / 2 - 68, y: 200, minY: 165, maxY: 590, speed: 68, dir: 1, alert: false, r: 16 },
+      { x: WORLD_W / 2 + 68, y: 520, minY: 165, maxY: 590, speed: 62, dir: -1, alert: false, r: 16 },
+    ];
+
     // Jungle hazards (glowing thorn/spore vents along the clearing)
     const hazards = [
       { x: 560, y: 355, r: 24, cooldown: 0, active: false },
@@ -1253,6 +1263,49 @@
         ctx.restore();
       }
 
+      // Draw sound-sensitive sentries patrolling the central walkway
+      for (const s of sentries) {
+        const ringRadius = s.alert ? 58 + Math.sin(time * 9) * 14 : 34 + Math.sin(time * 2.5) * 6;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+
+        // Listening sonar ring
+        ctx.strokeStyle = s.alert ? "rgba(255, 77, 109, 0.78)" : "rgba(111, 255, 233, 0.32)";
+        ctx.lineWidth = s.alert ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Ground shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 16, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sentry body
+        ctx.fillStyle = s.alert ? "#ff4d6d" : "#2e6f65";
+        ctx.strokeStyle = s.alert ? "#ffe066" : "#7bf1a8";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Listening antenna / glowing eye
+        ctx.fillStyle = s.alert ? "#fff275" : "#6fffe9";
+        ctx.beginPath();
+        ctx.arc(0, s.dir * 5, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.alert) {
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 13px Segoe UI, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("!", 0, -s.r - 8);
+        }
+        ctx.restore();
+      }
+
       // Draw collision spark bursts
       for (const sp of sparks) {
         ctx.save();
@@ -1468,6 +1521,49 @@
         ctx.restore();
       }
 
+      // Draw sound-sensitive sentries patrolling the central walkway
+      for (const s of sentries) {
+        const ringRadius = s.alert ? 58 + Math.sin(time * 9) * 14 : 34 + Math.sin(time * 2.5) * 6;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+
+        // Listening sonar ring
+        ctx.strokeStyle = s.alert ? "rgba(255, 77, 109, 0.78)" : "rgba(111, 255, 233, 0.32)";
+        ctx.lineWidth = s.alert ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, ringRadius, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Ground shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 16, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sentry body
+        ctx.fillStyle = s.alert ? "#ff4d6d" : "#2e6f65";
+        ctx.strokeStyle = s.alert ? "#ffe066" : "#7bf1a8";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Listening antenna / glowing eye
+        ctx.fillStyle = s.alert ? "#fff275" : "#6fffe9";
+        ctx.beginPath();
+        ctx.arc(0, s.dir * 5, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (s.alert) {
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 13px Segoe UI, system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("!", 0, -s.r - 8);
+        }
+        ctx.restore();
+      }
+
       // Draw collision spark bursts
       for (const sp of sparks) {
         ctx.save();
@@ -1659,6 +1755,27 @@
       if (beltSpeedReadout) beltSpeedReadout.textContent = `${speedMultA.toFixed(1)}×`;
       if (beltSpeedReadoutB) beltSpeedReadoutB.textContent = `${speedMultB.toFixed(1)}×`;
 
+      // Calculate mechanical noise level (0..100%) from combined belt speeds
+      const avgMult = (speedMultA + speedMultB) / 2;
+      noiseLevel = Math.min(100, Math.max(0, Math.round(((avgMult - 0.25) / 2.25) * 100)));
+      const noiseAlert = noiseLevel >= NOISE_THRESHOLD;
+      if (noiseStatusEl) {
+        noiseStatusEl.textContent = noiseAlert ? `Noise: ${noiseLevel}% ⚠` : `Noise: ${noiseLevel}%`;
+        noiseStatusEl.style.color = noiseAlert ? "#ff6b6b" : noiseLevel > 48 ? "#ffd166" : "#5efca2";
+      }
+
+      // Update patrolling sound-sensitive sentries along the central walkway
+      for (const s of sentries) {
+        const patrolSpeed = noiseAlert ? s.speed * 1.9 : s.speed;
+        s.y += s.dir * patrolSpeed * dt;
+        if (s.y > s.maxY) { s.y = s.maxY; s.dir = -1; }
+        if (s.y < s.minY) { s.y = s.minY; s.dir = 1; }
+        s.alert = noiseAlert;
+      }
+      if (noiseAlert) {
+        zonePill.textContent = `Excessive noise (${noiseLevel}%)! Sentries alerted — slow the belts.`;
+      }
+
       // Update crossing pods
       for (const pod of crossingPods) {
         pod.y = pod.baseY + Math.sin(time * pod.speed + pod.phase) * pod.amp;
@@ -1740,7 +1857,9 @@
           } else if (!c.passedGate && Math.abs(px - pod.x) < 18 && dist >= c.size + pod.r) {
             c.passedGate = true;
             if (!tutorialComplete) {
-              if (closestPair && !closestPair.safe) {
+              if (noiseLevel >= NOISE_THRESHOLD) {
+                zonePill.textContent = `Sentries alerted (${noiseLevel}% noise)! Quiet the belts to score safe passes.`;
+              } else if (closestPair && !closestPair.safe) {
                 zonePill.textContent = `Objects too close (${Math.round(closestPair.dist)}px)! Adjust Lane A/B dials to keep ${SAFE_GAP}px+ gap.`;
               } else {
                 safePasses += 1;
