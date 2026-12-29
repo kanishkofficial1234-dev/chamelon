@@ -1041,8 +1041,9 @@
     let predatorDetected = false;
     let spottingVine = null;
     const sentries = [
-      { x: WORLD_W / 2 - 68, y: 200, minY: 165, maxY: 590, speed: 68, dir: 1, alert: false, r: 16 },
-      { x: WORLD_W / 2 + 68, y: 520, minY: 165, maxY: 590, speed: 62, dir: -1, alert: false, r: 16 },
+      { x: WORLD_W / 2 - 72, y: 200, minY: 165, maxY: 590, speed: 92, dir: 1, alert: false, r: 16 },
+      { x: WORLD_W / 2 + 72, y: 520, minY: 165, maxY: 590, speed: 88, dir: -1, alert: false, r: 16 },
+      { x: WORLD_W / 2,      y: 350, minY: 175, maxY: 565, speed: 105, dir: 1, alert: false, r: 15 },
     ];
 
     // Jungle hazards (glowing thorn/spore vents along the clearing)
@@ -1749,6 +1750,7 @@
             }
           }
           const ang = Math.atan2(lookY - anchor.y, lookX - anchor.x);
+          const dart = Math.sin(time * 7.3 + v.phase * 3.1) * Math.sin(time * 2.1 + v.phase) * 0.9;
           const alerted = noiseLevel >= NOISE_THRESHOLD;
 
           ctx.save();
@@ -1769,9 +1771,9 @@
               ctx.ellipse(ex, 0, alerted ? 6.5 : 5.5, alerted ? 4.8 : 3.6, 0, 0, Math.PI * 2);
               ctx.fill();
 
-              // Vertical slit pupil tracking conveyor movement
-              const px = ex + Math.cos(ang) * 2.1;
-              const py = Math.sin(ang) * 1.4;
+              // Vertical slit pupil with unpredictable darting saccades
+              const px = ex + Math.cos(ang + dart) * 2.4;
+              const py = Math.sin(ang + dart) * 1.6;
               ctx.fillStyle = "#0b1914";
               ctx.beginPath();
               ctx.ellipse(px, py, 1.4, alerted ? 4.0 : 2.9, 0, 0, Math.PI * 2);
