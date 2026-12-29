@@ -434,6 +434,7 @@
         <span style="color:#5efca2;">Safe Passes: <span id="safeCount">0</span>/6</span>
         <span style="color:#ff7b7b;">Collisions: <span id="collisionCount">0</span></span>
         <span style="color:#ffd166;">Hazards: <span id="hazardCount">0</span></span>
+        <span id="gapStatus" style="color:#5efca2;">Gap: --</span>
       </div>
     </div>
     <div class="badge controls">
@@ -554,6 +555,7 @@
     const safeCountEl = document.getElementById("safeCount");
     const collisionCountEl = document.getElementById("collisionCount");
     const hazardCountEl = document.getElementById("hazardCount");
+    const gapStatusEl = document.getElementById("gapStatus");
     const victoryOverlay = document.getElementById("victoryOverlay");
     const playAgainBtn = document.getElementById("playAgainBtn");
     const dialWrap = document.getElementById("dialWrap");
@@ -984,6 +986,8 @@
     let hazardCount = 0;
     let tutorialComplete = false;
     const SAFE_GOAL = 6;
+    const SAFE_GAP = 62;
+    let closestPair = null; // { ax, ay, bx, by, dist, safe }
 
     // Jungle hazards (glowing thorn/spore vents along the clearing)
     const hazards = [
@@ -1191,6 +1195,32 @@
         ctx.restore();
       }
 
+      // Draw live safe-distance line between the closest Lane A & Lane B objects
+      if (closestPair) {
+        ctx.save();
+        ctx.strokeStyle = closestPair.safe ? "rgba(94, 252, 162, 0.75)" : "rgba(255, 94, 126, 0.95)";
+        ctx.lineWidth = closestPair.safe ? 2 : 3.5;
+        ctx.setLineDash(closestPair.safe ? [4, 4] : [6, 3]);
+        ctx.beginPath();
+        ctx.moveTo(closestPair.ax, closestPair.ay);
+        ctx.lineTo(closestPair.bx, closestPair.by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const mx = (closestPair.ax + closestPair.bx) / 2;
+        const my = (closestPair.ay + closestPair.by) / 2;
+        ctx.fillStyle = "rgba(10, 28, 22, 0.86)";
+        ctx.beginPath();
+        ctx.roundRect(mx - 30, my - 11, 60, 22, 999);
+        ctx.fill();
+        ctx.fillStyle = closestPair.safe ? "#5efca2" : "#ff7b7b";
+        ctx.font = "bold 11px Segoe UI, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${Math.round(closestPair.dist)}px`, mx, my);
+        ctx.restore();
+      }
+
       // Draw crossing pods & warning zones on the main belts
       for (const pod of crossingPods) {
         ctx.save();
@@ -1377,6 +1407,32 @@
           ctx.fill();
           ctx.stroke();
         }
+        ctx.restore();
+      }
+
+      // Draw live safe-distance line between the closest Lane A & Lane B objects
+      if (closestPair) {
+        ctx.save();
+        ctx.strokeStyle = closestPair.safe ? "rgba(94, 252, 162, 0.75)" : "rgba(255, 94, 126, 0.95)";
+        ctx.lineWidth = closestPair.safe ? 2 : 3.5;
+        ctx.setLineDash(closestPair.safe ? [4, 4] : [6, 3]);
+        ctx.beginPath();
+        ctx.moveTo(closestPair.ax, closestPair.ay);
+        ctx.lineTo(closestPair.bx, closestPair.by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const mx = (closestPair.ax + closestPair.bx) / 2;
+        const my = (closestPair.ay + closestPair.by) / 2;
+        ctx.fillStyle = "rgba(10, 28, 22, 0.86)";
+        ctx.beginPath();
+        ctx.roundRect(mx - 30, my - 11, 60, 22, 999);
+        ctx.fill();
+        ctx.fillStyle = closestPair.safe ? "#5efca2" : "#ff7b7b";
+        ctx.font = "bold 11px Segoe UI, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${Math.round(closestPair.dist)}px`, mx, my);
         ctx.restore();
       }
 
@@ -1608,6 +1664,32 @@
         pod.y = pod.baseY + Math.sin(time * pod.speed + pod.phase) * pod.amp;
       }
 
+      // Compute closest horizontal spacing between Lane A and Lane B moving objects
+      const laneA = cargo.filter((c) => c.belt === 0);
+      const laneB = cargo.filter((c) => c.belt === 1);
+      let minHorizGap = Infinity;
+      let bestPair = null;
+      for (const a of laneA) {
+        const ax = belts[0].x + 24 + a.t * (belts[0].w - 48);
+        const ay = belts[0].y + belts[0].h / 2;
+        for (const bItem of laneB) {
+          const bx = belts[1].x + 24 + bItem.t * (belts[1].w - 48);
+          const by = belts[1].y + belts[1].h / 2;
+          const dx = Math.abs(ax - bx);
+          if (dx < minHorizGap) {
+            minHorizGap = dx;
+            bestPair = { ax, ay, bx, by, dist: dx, safe: dx >= SAFE_GAP };
+          }
+        }
+      }
+      closestPair = bestPair;
+      if (gapStatusEl && closestPair) {
+        gapStatusEl.textContent = closestPair.safe
+          ? `Gap: ${Math.round(closestPair.dist)}px ✓`
+          : `Gap: ${Math.round(closestPair.dist)}px ⚠`;
+        gapStatusEl.style.color = closestPair.safe ? "#5efca2" : "#ff7b7b";
+      }
+
       // Update sparks
       for (let i = sparks.length - 1; i >= 0; i--) {
         const sp = sparks[i];
@@ -1658,12 +1740,16 @@
           } else if (!c.passedGate && Math.abs(px - pod.x) < 18 && dist >= c.size + pod.r) {
             c.passedGate = true;
             if (!tutorialComplete) {
-              safePasses += 1;
-              if (safeCountEl) safeCountEl.textContent = String(safePasses);
-              if (safePasses >= SAFE_GOAL) {
-                tutorialComplete = true;
-                victoryOverlay.classList.remove("hidden");
-                zonePill.textContent = "Tutorial Complete! All objects transported safely.";
+              if (closestPair && !closestPair.safe) {
+                zonePill.textContent = `Objects too close (${Math.round(closestPair.dist)}px)! Adjust Lane A/B dials to keep ${SAFE_GAP}px+ gap.`;
+              } else {
+                safePasses += 1;
+                if (safeCountEl) safeCountEl.textContent = String(safePasses);
+                if (safePasses >= SAFE_GOAL) {
+                  tutorialComplete = true;
+                  victoryOverlay.classList.remove("hidden");
+                  zonePill.textContent = "Tutorial Complete! All objects transported safely.";
+                }
               }
             }
           }
