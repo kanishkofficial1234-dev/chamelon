@@ -219,16 +219,22 @@
       position: fixed;
       right: 18px;
       bottom: 22px;
-      width: 220px;
+      width: 210px;
       background: rgba(11, 32, 26, 0.86);
       border: 1px solid rgba(114, 255, 214, 0.42);
       border-radius: 20px;
-      padding: 14px 14px 16px;
+      padding: 12px 12px 14px;
       backdrop-filter: blur(10px);
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
       z-index: 15;
       user-select: none;
       color: #ecfff8;
+    }
+
+    .rheostat-panel.left {
+      left: 18px;
+      right: auto;
+      border-color: rgba(255, 107, 214, 0.45);
     }
 
     .rheostat-header {
@@ -450,10 +456,35 @@
 
   <div id="zonePill" class="zone-pill">Entering the Central Walkway…</div>
 
-  <!-- Pigment Shift Rheostat Control -->
-  <aside id="rheostatPanel" class="rheostat-panel" aria-label="Pigment Shift Rheostat">
+  <!-- Lane B (West Bloom Belt) Independent Pigment Shift Rheostat -->
+  <aside id="rheostatPanelB" class="rheostat-panel left" aria-label="Lane B Pigment Shift Rheostat">
     <div class="rheostat-header">
-      <span class="rheostat-title">Pigment Rheostat</span>
+      <span class="rheostat-title" style="color:#ff85de;">Lane B • West</span>
+      <span id="dialReadoutB" class="rheostat-readout">305° Magenta</span>
+    </div>
+
+    <div id="dialWrapB" class="dial-wrap">
+      <div class="dial-ring"></div>
+      <div id="dialKnobB" class="dial-knob" role="slider" aria-label="Lane B color shift dial" aria-valuemin="0" aria-valuemax="359" aria-valuenow="305" tabindex="0">
+        <div id="dialPointerB" class="dial-pointer" style="background:#ff6bd6;box-shadow:0 0 10px #ff6bd6;"></div>
+        <div id="dialSwatchB" class="dial-center-swatch" style="background:#ff6bd6;color:#ff6bd6;"></div>
+      </div>
+    </div>
+
+    <div class="rheostat-keys">
+      Drag dial • Scroll • <span class="key">Z</span> / <span class="key">C</span>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#b9f5e1;background:rgba(0,0,0,0.22);border:1px solid rgba(255,107,214,0.28);border-radius:10px;padding:5px 9px;">
+      <span>West Belt Speed</span>
+      <strong id="beltSpeedReadoutB" style="color:#ffe066;">2.2×</strong>
+    </div>
+  </aside>
+
+  <!-- Lane A (East Canopy Belt) Independent Pigment Shift Rheostat -->
+  <aside id="rheostatPanel" class="rheostat-panel" aria-label="Lane A Pigment Shift Rheostat">
+    <div class="rheostat-header">
+      <span class="rheostat-title">Lane A • East</span>
       <span id="dialReadout" class="rheostat-readout">148° Emerald</span>
     </div>
 
@@ -538,6 +569,13 @@
     const dot2 = document.getElementById("dot2");
     const dot3 = document.getElementById("dot3");
     const replayTutorialBtn = document.getElementById("replayTutorialBtn");
+    // Lane B (West Bloom Belt) independent rheostat DOM
+    const dialWrapB = document.getElementById("dialWrapB");
+    const dialKnobB = document.getElementById("dialKnobB");
+    const dialPointerB = document.getElementById("dialPointerB");
+    const dialSwatchB = document.getElementById("dialSwatchB");
+    const dialReadoutB = document.getElementById("dialReadoutB");
+    const beltSpeedReadoutB = document.getElementById("beltSpeedReadoutB");
 
     let W = window.innerWidth;
     let H = window.innerHeight;
@@ -665,6 +703,62 @@
         }
       }
       updateDialUI();
+
+    // Independent Lane B (West Bloom Belt) Pigment Shift Rheostat
+    const rheostatB = {
+      hue: 305,
+      dragging: false,
+    };
+
+    function updateDialUIB() {
+      const h = ((rheostatB.hue % 360) + 360) % 360;
+      const color = `hsl(${Math.round(h)}, 88%, 58%)`;
+      dialKnobB.style.transform = `rotate(${h}deg)`;
+      dialKnobB.setAttribute("aria-valuenow", String(Math.round(h)));
+      dialPointerB.style.background = color;
+      dialPointerB.style.boxShadow = `0 0 10px ${color}`;
+      dialSwatchB.style.background = color;
+      dialSwatchB.style.color = color;
+      dialReadoutB.textContent = `${Math.round(h)}° ${hueName(h)}`;
+    }
+
+    function setRheostatHueB(newHue) {
+      const next = ((newHue % 360) + 360) % 360;
+      rheostatB.hue = next;
+      player.targetHue = next;
+      updateDialUIB();
+    }
+
+    function pointerToHueB(e) {
+      const rect = dialWrapB.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
+      return (angle + 360) % 360;
+    }
+
+    dialKnobB.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      rheostatB.dragging = true;
+      dialKnobB.setPointerCapture(e.pointerId);
+      setRheostatHueB(pointerToHueB(e));
+    });
+    dialKnobB.addEventListener("pointermove", (e) => {
+      if (!rheostatB.dragging) return;
+      e.stopPropagation();
+      setRheostatHueB(pointerToHueB(e));
+    });
+    dialKnobB.addEventListener("pointerup", (e) => {
+      rheostatB.dragging = false;
+      try { dialKnobB.releasePointerCapture(e.pointerId); } catch {}
+    });
+    dialWrapB.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setRheostatHueB(rheostatB.hue + (e.deltaY > 0 ? 10 : -10));
+    }, { passive: false });
+
+    updateDialUIB();
     }
 
     function pointerToHue(e) {
@@ -710,9 +804,121 @@
       dot3.className = "step-dot";
       replayTutorialBtn.hidden = true;
       updateDialUI();
+
+    // Independent Lane B (West Bloom Belt) Pigment Shift Rheostat
+    const rheostatB = {
+      hue: 305,
+      dragging: false,
+    };
+
+    function updateDialUIB() {
+      const h = ((rheostatB.hue % 360) + 360) % 360;
+      const color = `hsl(${Math.round(h)}, 88%, 58%)`;
+      dialKnobB.style.transform = `rotate(${h}deg)`;
+      dialKnobB.setAttribute("aria-valuenow", String(Math.round(h)));
+      dialPointerB.style.background = color;
+      dialPointerB.style.boxShadow = `0 0 10px ${color}`;
+      dialSwatchB.style.background = color;
+      dialSwatchB.style.color = color;
+      dialReadoutB.textContent = `${Math.round(h)}° ${hueName(h)}`;
+    }
+
+    function setRheostatHueB(newHue) {
+      const next = ((newHue % 360) + 360) % 360;
+      rheostatB.hue = next;
+      player.targetHue = next;
+      updateDialUIB();
+    }
+
+    function pointerToHueB(e) {
+      const rect = dialWrapB.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
+      return (angle + 360) % 360;
+    }
+
+    dialKnobB.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      rheostatB.dragging = true;
+      dialKnobB.setPointerCapture(e.pointerId);
+      setRheostatHueB(pointerToHueB(e));
+    });
+    dialKnobB.addEventListener("pointermove", (e) => {
+      if (!rheostatB.dragging) return;
+      e.stopPropagation();
+      setRheostatHueB(pointerToHueB(e));
+    });
+    dialKnobB.addEventListener("pointerup", (e) => {
+      rheostatB.dragging = false;
+      try { dialKnobB.releasePointerCapture(e.pointerId); } catch {}
+    });
+    dialWrapB.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setRheostatHueB(rheostatB.hue + (e.deltaY > 0 ? 10 : -10));
+    }, { passive: false });
+
+    updateDialUIB();
     });
 
     updateDialUI();
+
+    // Independent Lane B (West Bloom Belt) Pigment Shift Rheostat
+    const rheostatB = {
+      hue: 305,
+      dragging: false,
+    };
+
+    function updateDialUIB() {
+      const h = ((rheostatB.hue % 360) + 360) % 360;
+      const color = `hsl(${Math.round(h)}, 88%, 58%)`;
+      dialKnobB.style.transform = `rotate(${h}deg)`;
+      dialKnobB.setAttribute("aria-valuenow", String(Math.round(h)));
+      dialPointerB.style.background = color;
+      dialPointerB.style.boxShadow = `0 0 10px ${color}`;
+      dialSwatchB.style.background = color;
+      dialSwatchB.style.color = color;
+      dialReadoutB.textContent = `${Math.round(h)}° ${hueName(h)}`;
+    }
+
+    function setRheostatHueB(newHue) {
+      const next = ((newHue % 360) + 360) % 360;
+      rheostatB.hue = next;
+      player.targetHue = next;
+      updateDialUIB();
+    }
+
+    function pointerToHueB(e) {
+      const rect = dialWrapB.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
+      return (angle + 360) % 360;
+    }
+
+    dialKnobB.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      rheostatB.dragging = true;
+      dialKnobB.setPointerCapture(e.pointerId);
+      setRheostatHueB(pointerToHueB(e));
+    });
+    dialKnobB.addEventListener("pointermove", (e) => {
+      if (!rheostatB.dragging) return;
+      e.stopPropagation();
+      setRheostatHueB(pointerToHueB(e));
+    });
+    dialKnobB.addEventListener("pointerup", (e) => {
+      rheostatB.dragging = false;
+      try { dialKnobB.releasePointerCapture(e.pointerId); } catch {}
+    });
+    dialWrapB.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setRheostatHueB(rheostatB.hue + (e.deltaY > 0 ? 10 : -10));
+    }, { passive: false });
+
+    updateDialUIB();
 
     // Player (Chameleon)
     const player = {
@@ -1378,15 +1584,24 @@
     }
 
     function update(dt, time) {
-      // Scale conveyor belt speeds from the rheostat pigment level (0° = 0.25x, 360° = 2.5x)
-      const normHue = ((rheostat.hue % 360) + 360) % 360;
-      const speedMult = 0.25 + (normHue / 360) * 2.25;
-      for (const b of belts) {
-        b.speed = b.baseSpeed * speedMult;
-      }
-      if (beltSpeedReadout) {
-        beltSpeedReadout.textContent = `${speedMult.toFixed(1)}×`;
-      }
+      // Independent conveyor lane speeds driven by each lane's rheostat pigment level
+      const normHueA = ((rheostat.hue % 360) + 360) % 360;
+      const speedMultA = 0.25 + (normHueA / 360) * 2.25;
+      const normHueB = ((rheostatB.hue % 360) + 360) % 360;
+      const speedMultB = 0.25 + (normHueB / 360) * 2.25;
+
+      // Lane A (East Canopy Belt, index 0) + right feeder (index 3)
+      belts[0].speed = belts[0].baseSpeed * speedMultA;
+      belts[0].color = `hsl(${Math.round(normHueA)}, 90%, 60%)`;
+      belts[3].speed = belts[3].baseSpeed * speedMultA;
+
+      // Lane B (West Bloom Belt, index 1) + left feeder (index 2)
+      belts[1].speed = belts[1].baseSpeed * speedMultB;
+      belts[1].color = `hsl(${Math.round(normHueB)}, 90%, 60%)`;
+      belts[2].speed = belts[2].baseSpeed * speedMultB;
+
+      if (beltSpeedReadout) beltSpeedReadout.textContent = `${speedMultA.toFixed(1)}×`;
+      if (beltSpeedReadoutB) beltSpeedReadoutB.textContent = `${speedMultB.toFixed(1)}×`;
 
       // Update crossing pods
       for (const pod of crossingPods) {
@@ -1537,12 +1752,18 @@
         player.walkPhase += dt * 13;
       }
 
-      // Keyboard control for the Pigment Shift Rheostat (Q / E)
+      // Keyboard control for Lane A (Q / E) and Lane B (Z / C) Rheostats
       if (keys.has("q")) {
         setRheostatHue(rheostat.hue - 110 * dt, true);
       }
       if (keys.has("e")) {
         setRheostatHue(rheostat.hue + 110 * dt, true);
+      }
+      if (keys.has("z")) {
+        setRheostatHueB(rheostatB.hue - 110 * dt);
+      }
+      if (keys.has("c")) {
+        setRheostatHueB(rheostatB.hue + 110 * dt);
       }
 
       // Check proximity to chromatic vines for color shifting
@@ -1554,6 +1775,62 @@
           player.targetHue = v.activeHue;
           rheostat.hue = v.activeHue;
           updateDialUI();
+
+    // Independent Lane B (West Bloom Belt) Pigment Shift Rheostat
+    const rheostatB = {
+      hue: 305,
+      dragging: false,
+    };
+
+    function updateDialUIB() {
+      const h = ((rheostatB.hue % 360) + 360) % 360;
+      const color = `hsl(${Math.round(h)}, 88%, 58%)`;
+      dialKnobB.style.transform = `rotate(${h}deg)`;
+      dialKnobB.setAttribute("aria-valuenow", String(Math.round(h)));
+      dialPointerB.style.background = color;
+      dialPointerB.style.boxShadow = `0 0 10px ${color}`;
+      dialSwatchB.style.background = color;
+      dialSwatchB.style.color = color;
+      dialReadoutB.textContent = `${Math.round(h)}° ${hueName(h)}`;
+    }
+
+    function setRheostatHueB(newHue) {
+      const next = ((newHue % 360) + 360) % 360;
+      rheostatB.hue = next;
+      player.targetHue = next;
+      updateDialUIB();
+    }
+
+    function pointerToHueB(e) {
+      const rect = dialWrapB.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
+      return (angle + 360) % 360;
+    }
+
+    dialKnobB.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      rheostatB.dragging = true;
+      dialKnobB.setPointerCapture(e.pointerId);
+      setRheostatHueB(pointerToHueB(e));
+    });
+    dialKnobB.addEventListener("pointermove", (e) => {
+      if (!rheostatB.dragging) return;
+      e.stopPropagation();
+      setRheostatHueB(pointerToHueB(e));
+    });
+    dialKnobB.addEventListener("pointerup", (e) => {
+      rheostatB.dragging = false;
+      try { dialKnobB.releasePointerCapture(e.pointerId); } catch {}
+    });
+    dialWrapB.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setRheostatHueB(rheostatB.hue + (e.deltaY > 0 ? 10 : -10));
+    }, { passive: false });
+
+    updateDialUIB();
           nearVine = true;
           activeZone = "Brushing a Chromatic Vine — Color Shifting!";
         }
