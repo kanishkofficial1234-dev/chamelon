@@ -444,6 +444,7 @@
     <div class="badge controls">
       <span>Move: <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> / <span class="key">Arrows</span></span>
       <span>Hue: <span id="hueSwatch" class="swatch" style="background:#5efca2;color:#5efca2;"></span></span>
+      <button id="biomeBtn" style="pointer-events:auto;cursor:pointer;border:1px solid rgba(114,255,214,0.45);background:rgba(94,252,162,0.14);color:#e9fff7;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:600;">Biome: Emerald Canopy</button>
     </div>
   </div>
 
@@ -560,6 +561,7 @@
     const introOverlay = document.getElementById("introOverlay");
     const startBtn = document.getElementById("startBtn");
     const hueSwatch = document.getElementById("hueSwatch");
+    const biomeBtn = document.getElementById("biomeBtn");
     const zonePill = document.getElementById("zonePill");
     const safeCountEl = document.getElementById("safeCount");
     const collisionCountEl = document.getElementById("collisionCount");
@@ -1118,11 +1120,27 @@
       return (a + diff * t + 360) % 360;
     }
 
+    // Changing jungle environments (biomes)
+    const biomes = [
+      { name: "Emerald Canopy", top: "#104c3b", mid: "#145940", bot: "#0d392b", beam: "rgba(255, 245, 160, 0.14)", ring: "rgba(46, 140, 88, 0.32)" },
+      { name: "Bioluminescent Dusk", top: "#1d1b4b", mid: "#24205c", bot: "#111638", beam: "rgba(110, 220, 255, 0.15)", ring: "rgba(140, 80, 220, 0.28)" },
+      { name: "Solar Mist", top: "#4f3a1f", mid: "#275247", bot: "#18332b", beam: "rgba(255, 198, 102, 0.18)", ring: "rgba(255, 155, 80, 0.22)" },
+    ];
+    let biomeIndex = 0;
+    if (biomeBtn) {
+      biomeBtn.addEventListener("click", () => {
+        biomeIndex = (biomeIndex + 1) % biomes.length;
+        biomeBtn.textContent = `Biome: ${biomes[biomeIndex].name}`;
+        zonePill.textContent = `Entered ${biomes[biomeIndex].name} — adjust both rheostat networks.`;
+      });
+    }
+
     function drawBackground(time) {
+      const bm = biomes[biomeIndex];
       const bg = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-      bg.addColorStop(0, "#104c3b");
-      bg.addColorStop(0.5, "#145940");
-      bg.addColorStop(1, "#0d392b");
+      bg.addColorStop(0, bm.top);
+      bg.addColorStop(0.5, bm.mid);
+      bg.addColorStop(1, bm.bot);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
@@ -1131,7 +1149,7 @@
       for (let i = 0; i < 4; i++) {
         const bx = 260 + i * 240 + Math.sin(time * 0.3 + i) * 18;
         const beam = ctx.createLinearGradient(bx, 0, bx + 120, WORLD_H);
-        beam.addColorStop(0, "rgba(255, 245, 160, 0.14)");
+        beam.addColorStop(0, bm.beam);
         beam.addColorStop(0.6, "rgba(110, 255, 210, 0.05)");
         beam.addColorStop(1, "rgba(110, 255, 210, 0)");
         ctx.fillStyle = beam;
@@ -1146,7 +1164,7 @@
       ctx.restore();
 
       // Ground clearing rings
-      ctx.fillStyle = "rgba(46, 140, 88, 0.32)";
+      ctx.fillStyle = bm.ring;
       ctx.beginPath();
       ctx.ellipse(WORLD_W / 2, WORLD_H / 2 + 20, 480, 285, 0, 0, Math.PI * 2);
       ctx.fill();
