@@ -1044,16 +1044,16 @@
 
     // Chromatic Vines anchored across the jungle & overhanging the walkway
     const vines = [
-      { x: 250, y: 0, len: 210, hue: 315, amp: 24, speed: 1.15, phase: 0.2 },
+      { x: 250, y: 0, len: 210, hue: 315, amp: 24, speed: 1.15, phase: 0.2, hasEyes: true },
       { x: 380, y: 0, len: 265, hue: 185, amp: 30, speed: 0.95, phase: 1.4 },
-      { x: 515, y: 0, len: 195, hue: 48,  amp: 20, speed: 1.3,  phase: 2.1 },
+      { x: 515, y: 0, len: 195, hue: 48,  amp: 20, speed: 1.3,  phase: 2.1, hasEyes: true },
       { x: 640, y: 0, len: 165, hue: 145, amp: 18, speed: 1.05, phase: 0.8 },
-      { x: 765, y: 0, len: 215, hue: 280, amp: 26, speed: 1.25, phase: 3.1 },
+      { x: 765, y: 0, len: 215, hue: 280, amp: 26, speed: 1.25, phase: 3.1, hasEyes: true },
       { x: 900, y: 0, len: 260, hue: 18,  amp: 28, speed: 0.9,  phase: 4.0 },
-      { x: 1030, y: 0, len: 205, hue: 168, amp: 22, speed: 1.2, phase: 5.2 },
+      { x: 1030, y: 0, len: 205, hue: 168, amp: 22, speed: 1.2, phase: 5.2, hasEyes: true },
       // Lower side draping vines near the mid walkway
-      { x: 310, y: 310, len: 175, hue: 295, amp: 16, speed: 1.1, phase: 2.6 },
-      { x: 970, y: 310, len: 175, hue: 195, amp: 16, speed: 1.1, phase: 0.9 },
+      { x: 310, y: 310, len: 175, hue: 295, amp: 16, speed: 1.1, phase: 2.6, hasEyes: true },
+      { x: 970, y: 310, len: 175, hue: 195, amp: 16, speed: 1.1, phase: 0.9, hasEyes: true },
       { x: 470, y: 505, len: 120, hue: 55,  amp: 14, speed: 1.35, phase: 1.7 },
       { x: 810, y: 505, len: 120, hue: 335, amp: 14, speed: 1.35, phase: 3.5 },
     ];
@@ -1676,6 +1676,62 @@
         v.tipX = pts[pts.length - 1].x;
         v.tipY = pts[pts.length - 1].y;
         v.activeHue = hue;
+
+        // Camouflage predator eyes hidden among select chromatic vines
+        if (v.hasEyes && pts.length > 6) {
+          const anchor = pts[5];
+          const blinkCycle = (time * 0.45 + v.phase) % 4.5;
+          const isBlinking = blinkCycle > 4.35;
+          const eyeHue = (hue + 22) % 360;
+
+          // Find nearest moving object on the main conveyor lanes to observe
+          let lookX = player.x;
+          let lookY = player.y;
+          let bestDist = Math.hypot(player.x - anchor.x, player.y - anchor.y);
+          for (const c of cargo) {
+            if (c.belt >= 2) continue;
+            const b = belts[c.belt];
+            const cx = b.x + 24 + c.t * (b.w - 48);
+            const cy = b.y + b.h / 2;
+            const d = Math.hypot(cx - anchor.x, cy - anchor.y);
+            if (d < bestDist) {
+              bestDist = d;
+              lookX = cx;
+              lookY = cy;
+            }
+          }
+          const ang = Math.atan2(lookY - anchor.y, lookX - anchor.x);
+          const alerted = noiseLevel >= NOISE_THRESHOLD;
+
+          ctx.save();
+          ctx.translate(anchor.x, anchor.y);
+          for (const side of [-1, 1]) {
+            const ex = side * 9;
+            if (isBlinking) {
+              ctx.strokeStyle = `hsla(${eyeHue}, 75%, 38%, 0.7)`;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(ex - 5, 0);
+              ctx.lineTo(ex + 5, 0);
+              ctx.stroke();
+            } else {
+              // Camouflaged iris matching the vine hue
+              ctx.fillStyle = alerted ? "rgba(255, 88, 100, 0.92)" : `hsla(${eyeHue}, 85%, 56%, 0.85)`;
+              ctx.beginPath();
+              ctx.ellipse(ex, 0, alerted ? 6.5 : 5.5, alerted ? 4.8 : 3.6, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Vertical slit pupil tracking conveyor movement
+              const px = ex + Math.cos(ang) * 2.1;
+              const py = Math.sin(ang) * 1.4;
+              ctx.fillStyle = "#0b1914";
+              ctx.beginPath();
+              ctx.ellipse(px, py, 1.4, alerted ? 4.0 : 2.9, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
       }
     }
 
