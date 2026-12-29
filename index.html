@@ -731,66 +731,7 @@
       }
       updateDialUI();
 
-    // Independent Lane B (West Bloom Belt) Pigment Shift Rheostat
-    const rheostatB = {
-      hue: 305,
-      dragging: false,
-    };
 
-    function updateDialUIB() {
-      const h = ((rheostatB.hue % 360) + 360) % 360;
-      const color = `hsl(${Math.round(h)}, 88%, 58%)`;
-      dialKnobB.style.transform = `rotate(${h}deg)`;
-      dialKnobB.setAttribute("aria-valuenow", String(Math.round(h)));
-      dialPointerB.style.background = color;
-      dialPointerB.style.boxShadow = `0 0 10px ${color}`;
-      dialSwatchB.style.background = color;
-      dialSwatchB.style.color = color;
-      dialReadoutB.textContent = `${Math.round(h)}° ${hueName(h)}`;
-    }
-
-    function setRheostatHueB(newHue) {
-      const prev = rheostatB.hue;
-      const next = ((newHue % 360) + 360) % 360;
-      const delta = Math.abs(((next - prev + 540) % 360) - 180);
-      if (delta > 10) {
-        dialNoiseSpike = Math.min(48, dialNoiseSpike + (delta - 10) * 1.4);
-      }
-      rheostatB.hue = next;
-      player.targetHue = next;
-      updateDialUIB();
-    }
-
-    function pointerToHueB(e) {
-      const rect = dialWrapB.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
-      return (angle + 360) % 360;
-    }
-
-    dialKnobB.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      rheostatB.dragging = true;
-      dialKnobB.setPointerCapture(e.pointerId);
-      setRheostatHueB(pointerToHueB(e));
-    });
-    dialKnobB.addEventListener("pointermove", (e) => {
-      if (!rheostatB.dragging) return;
-      e.stopPropagation();
-      setRheostatHueB(pointerToHueB(e));
-    });
-    dialKnobB.addEventListener("pointerup", (e) => {
-      rheostatB.dragging = false;
-      try { dialKnobB.releasePointerCapture(e.pointerId); } catch {}
-    });
-    dialWrapB.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setRheostatHueB(rheostatB.hue + (e.deltaY > 0 ? 10 : -10));
-    }, { passive: false });
-
-    updateDialUIB();
     }
 
     function pointerToHue(e) {
@@ -837,130 +778,12 @@
       replayTutorialBtn.hidden = true;
       updateDialUI();
 
-    // Independent Lane B (West Bloom Belt) Pigment Shift Rheostat
-    const rheostatB = {
-      hue: 305,
-      dragging: false,
-    };
 
-    function updateDialUIB() {
-      const h = ((rheostatB.hue % 360) + 360) % 360;
-      const color = `hsl(${Math.round(h)}, 88%, 58%)`;
-      dialKnobB.style.transform = `rotate(${h}deg)`;
-      dialKnobB.setAttribute("aria-valuenow", String(Math.round(h)));
-      dialPointerB.style.background = color;
-      dialPointerB.style.boxShadow = `0 0 10px ${color}`;
-      dialSwatchB.style.background = color;
-      dialSwatchB.style.color = color;
-      dialReadoutB.textContent = `${Math.round(h)}° ${hueName(h)}`;
-    }
-
-    function setRheostatHueB(newHue) {
-      const prev = rheostatB.hue;
-      const next = ((newHue % 360) + 360) % 360;
-      const delta = Math.abs(((next - prev + 540) % 360) - 180);
-      if (delta > 10) {
-        dialNoiseSpike = Math.min(48, dialNoiseSpike + (delta - 10) * 1.4);
-      }
-      rheostatB.hue = next;
-      player.targetHue = next;
-      updateDialUIB();
-    }
-
-    function pointerToHueB(e) {
-      const rect = dialWrapB.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
-      return (angle + 360) % 360;
-    }
-
-    dialKnobB.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      rheostatB.dragging = true;
-      dialKnobB.setPointerCapture(e.pointerId);
-      setRheostatHueB(pointerToHueB(e));
-    });
-    dialKnobB.addEventListener("pointermove", (e) => {
-      if (!rheostatB.dragging) return;
-      e.stopPropagation();
-      setRheostatHueB(pointerToHueB(e));
-    });
-    dialKnobB.addEventListener("pointerup", (e) => {
-      rheostatB.dragging = false;
-      try { dialKnobB.releasePointerCapture(e.pointerId); } catch {}
-    });
-    dialWrapB.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setRheostatHueB(rheostatB.hue + (e.deltaY > 0 ? 10 : -10));
-    }, { passive: false });
-
-    updateDialUIB();
     });
 
     updateDialUI();
 
-    // Independent Lane B (West Bloom Belt) Pigment Shift Rheostat
-    const rheostatB = {
-      hue: 305,
-      dragging: false,
-    };
 
-    function updateDialUIB() {
-      const h = ((rheostatB.hue % 360) + 360) % 360;
-      const color = `hsl(${Math.round(h)}, 88%, 58%)`;
-      dialKnobB.style.transform = `rotate(${h}deg)`;
-      dialKnobB.setAttribute("aria-valuenow", String(Math.round(h)));
-      dialPointerB.style.background = color;
-      dialPointerB.style.boxShadow = `0 0 10px ${color}`;
-      dialSwatchB.style.background = color;
-      dialSwatchB.style.color = color;
-      dialReadoutB.textContent = `${Math.round(h)}° ${hueName(h)}`;
-    }
-
-    function setRheostatHueB(newHue) {
-      const prev = rheostatB.hue;
-      const next = ((newHue % 360) + 360) % 360;
-      const delta = Math.abs(((next - prev + 540) % 360) - 180);
-      if (delta > 10) {
-        dialNoiseSpike = Math.min(48, dialNoiseSpike + (delta - 10) * 1.4);
-      }
-      rheostatB.hue = next;
-      player.targetHue = next;
-      updateDialUIB();
-    }
-
-    function pointerToHueB(e) {
-      const rect = dialWrapB.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const angle = Math.atan2(e.clientY - cy, e.clientX - cx) * (180 / Math.PI) + 90;
-      return (angle + 360) % 360;
-    }
-
-    dialKnobB.addEventListener("pointerdown", (e) => {
-      e.stopPropagation();
-      rheostatB.dragging = true;
-      dialKnobB.setPointerCapture(e.pointerId);
-      setRheostatHueB(pointerToHueB(e));
-    });
-    dialKnobB.addEventListener("pointermove", (e) => {
-      if (!rheostatB.dragging) return;
-      e.stopPropagation();
-      setRheostatHueB(pointerToHueB(e));
-    });
-    dialKnobB.addEventListener("pointerup", (e) => {
-      rheostatB.dragging = false;
-      try { dialKnobB.releasePointerCapture(e.pointerId); } catch {}
-    });
-    dialWrapB.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setRheostatHueB(rheostatB.hue + (e.deltaY > 0 ? 10 : -10));
-    }, { passive: false });
-
-    updateDialUIB();
 
     // Player (Chameleon)
     const player = {
@@ -2232,6 +2055,43 @@
           player.targetHue = v.activeHue;
           rheostat.hue = v.activeHue;
           updateDialUI();
+          nearVine = true;
+          activeZone = "Brushing a Chromatic Vine — Color Shifting!";
+        }
+      }
+
+      // Check camouflage match against nearest vine with hidden predator eyes
+      let nearestEyeVine = null;
+      let nearestEyeDist = Infinity;
+      for (const v of vines) {
+        if (!v.hasEyes || v.activeHue === undefined) continue;
+        const d = Math.hypot(player.x - v.x, player.y - (v.y + v.len * 0.5));
+        if (d < nearestEyeDist) {
+          nearestEyeDist = d;
+          nearestEyeVine = v;
+        }
+      }
+      if (nearestEyeVine) {
+        const hueDiff = Math.abs(((player.hue - nearestEyeVine.activeHue + 540) % 360) - 180);
+        predatorDetected = hueDiff > (Math.floor(time / 14) % 3 === 1 ? 35 : 45);
+        spottingVine = predatorDetected ? nearestEyeVine : null;
+        if (camoStatusEl) {
+          camoStatusEl.textContent = predatorDetected
+            ? `Camo: ⚠ Match ${hueName(nearestEyeVine.activeHue)}`
+            : "Camo: ✓ Hidden";
+          camoStatusEl.style.color = predatorDetected ? "#ff6b6b" : "#5efca2";
+        }
+      }
+
+      player.hue = lerpHue(player.hue, player.targetHue, dt * (nearVine ? 4.5 : 1.0));
+      const cssHue = `hsl(${Math.round(player.hue)}, 88%, 58%)`;
+      hueSwatch.style.background = cssHue;
+      hueSwatch.style.color = cssHue;
+      zonePill.textContent = activeZone;
+      zonePill.style.borderColor = `hsla(${Math.round(player.hue)}, 85%, 65%, 0.55)`;
+    }
+
+
 
     // Independent Lane B (West Bloom Belt) Pigment Shift Rheostat
     const rheostatB = {
@@ -2293,41 +2153,6 @@
     }, { passive: false });
 
     updateDialUIB();
-          nearVine = true;
-          activeZone = "Brushing a Chromatic Vine — Color Shifting!";
-        }
-      }
-
-      // Check camouflage match against nearest vine with hidden predator eyes
-      let nearestEyeVine = null;
-      let nearestEyeDist = Infinity;
-      for (const v of vines) {
-        if (!v.hasEyes || v.activeHue === undefined) continue;
-        const d = Math.hypot(player.x - v.x, player.y - (v.y + v.len * 0.5));
-        if (d < nearestEyeDist) {
-          nearestEyeDist = d;
-          nearestEyeVine = v;
-        }
-      }
-      if (nearestEyeVine) {
-        const hueDiff = Math.abs(((player.hue - nearestEyeVine.activeHue + 540) % 360) - 180);
-        predatorDetected = hueDiff > (Math.floor(time / 14) % 3 === 1 ? 35 : 45);
-        spottingVine = predatorDetected ? nearestEyeVine : null;
-        if (camoStatusEl) {
-          camoStatusEl.textContent = predatorDetected
-            ? `Camo: ⚠ Match ${hueName(nearestEyeVine.activeHue)}`
-            : "Camo: ✓ Hidden";
-          camoStatusEl.style.color = predatorDetected ? "#ff6b6b" : "#5efca2";
-        }
-      }
-
-      player.hue = lerpHue(player.hue, player.targetHue, dt * (nearVine ? 4.5 : 1.0));
-      const cssHue = `hsl(${Math.round(player.hue)}, 88%, 58%)`;
-      hueSwatch.style.background = cssHue;
-      hueSwatch.style.color = cssHue;
-      zonePill.textContent = activeZone;
-      zonePill.style.borderColor = `hsla(${Math.round(player.hue)}, 85%, 65%, 0.55)`;
-    }
 
     let lastTime = performance.now();
     function frame(now) {
