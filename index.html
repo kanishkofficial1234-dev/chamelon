@@ -977,16 +977,18 @@
       h: 590,
     };
 
-    // Conveyor Belts (horizontal + flanking vertical)
+    // Conveyor Belts (3 coordinated horizontal lanes + 2 flanking vertical feeders)
     const belts = [
-      // Top cross-belt carrying items left -> right
-      { x: 140, y: 235, w: 1000, h: 58, dirX: 1, dirY: 0, baseSpeed: 95, speed: 95, color: "#00e5ff", accent: "#ffe066", label: "East Canopy Belt" },
-      // Mid cross-belt carrying items right -> left
-      { x: 140, y: 420, w: 1000, h: 58, dirX: -1, dirY: 0, baseSpeed: 110, speed: 110, color: "#ff6bd6", accent: "#6fffe9", label: "West Bloom Belt" },
+      // Lane A: Top cross-belt (left -> right)
+      { x: 140, y: 205, w: 1000, h: 54, dirX: 1, dirY: 0, baseSpeed: 95, speed: 95, color: "#00e5ff", accent: "#ffe066", label: "Lane A • East Canopy" },
+      // Lane B: Mid cross-belt (right -> left)
+      { x: 140, y: 335, w: 1000, h: 54, dirX: -1, dirY: 0, baseSpeed: 105, speed: 105, color: "#ff6bd6", accent: "#6fffe9", label: "Lane B • West Bloom" },
       // Left vertical feeder belt (up)
-      { x: 140, y: 235, w: 60, h: 243, dirX: 0, dirY: -1, baseSpeed: 75, speed: 75, color: "#ffd166", accent: "#5efca2", label: "North Lift Belt" },
+      { x: 140, y: 205, w: 58, h: 314, dirX: 0, dirY: -1, baseSpeed: 75, speed: 75, color: "#ffd166", accent: "#5efca2", label: "North Lift Belt" },
       // Right vertical feeder belt (down)
-      { x: 1080, y: 235, w: 60, h: 243, dirX: 0, dirY: 1, baseSpeed: 75, speed: 75, color: "#7bf1a8", accent: "#ff70d9", label: "South Drop Belt" },
+      { x: 1082, y: 205, w: 58, h: 314, dirX: 0, dirY: 1, baseSpeed: 75, speed: 75, color: "#7bf1a8", accent: "#ff70d9", label: "South Drop Belt" },
+      // Lane C: Deep Canopy cross-belt (left -> right), coordinated from blended pigment levels
+      { x: 140, y: 465, w: 1000, h: 54, dirX: 1, dirY: 0, baseSpeed: 100, speed: 100, color: "#ffd166", accent: "#5efca2", label: "Lane C • Deep Canopy" },
     ];
 
     // Cargo items riding the conveyor belts (with distinct weights & effective speeds)
@@ -1887,14 +1889,24 @@
       belts[1].color = `hsl(${Math.round(normHueB)}, 90%, 60%)`;
       belts[2].speed = belts[2].baseSpeed * speedMultB;
 
+      // Lane C (Deep Canopy Belt, index 4) coordinated from blended pigment levels
+      const speedMultC = (speedMultA + speedMultB) / 2;
+      const blendedHue = (normHueA + normHueB) / 2;
+      belts[4].speed = belts[4].baseSpeed * speedMultC;
+      belts[4].color = `hsl(${Math.round(blendedHue)}, 90%, 62%)`;
+
       if (beltSpeedReadout) beltSpeedReadout.textContent = `${speedMultA.toFixed(1)}×`;
       if (beltSpeedReadoutB) beltSpeedReadoutB.textContent = `${speedMultB.toFixed(1)}×`;
 
-      // Track speed synchronization between Lane A and Lane B
-      const syncDiff = Math.abs(speedMultA - speedMultB);
+      // Track speed synchronization across all three lanes (A, B, and C)
+      const syncDiff = Math.max(
+        Math.abs(speedMultA - speedMultB),
+        Math.abs(speedMultA - speedMultC),
+        Math.abs(speedMultB - speedMultC)
+      );
       const lanesSynced = syncDiff <= 0.15;
       if (syncStatusEl) {
-        syncStatusEl.textContent = lanesSynced ? "Sync: ✓" : `Sync: Δ${syncDiff.toFixed(1)}×`;
+        syncStatusEl.textContent = lanesSynced ? "3-Lane Sync: ✓" : `3-Lane Δ${syncDiff.toFixed(1)}×`;
         syncStatusEl.style.color = lanesSynced ? "#5efca2" : "#ffd166";
       }
 
