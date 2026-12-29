@@ -437,6 +437,7 @@
         <span id="gapStatus" style="color:#5efca2;">Gap: --</span>
         <span id="noiseStatus" style="color:#5efca2;">Noise: 0%</span>
         <span id="syncStatus" style="color:#ffd166;">Sync: --</span>
+        <span id="camoStatus" style="color:#5efca2;">Camo: ✓ Hidden</span>
       </div>
     </div>
     <div class="badge controls">
@@ -560,6 +561,7 @@
     const gapStatusEl = document.getElementById("gapStatus");
     const noiseStatusEl = document.getElementById("noiseStatus");
     const syncStatusEl = document.getElementById("syncStatus");
+    const camoStatusEl = document.getElementById("camoStatus");
     const victoryOverlay = document.getElementById("victoryOverlay");
     const playAgainBtn = document.getElementById("playAgainBtn");
     const dialWrap = document.getElementById("dialWrap");
@@ -1015,6 +1017,8 @@
     let noiseLevel = 0; // 0..100 from combined conveyor belt mechanical speed + dial spike
     let dialNoiseSpike = 0; // Added when player turns either rheostat dial too quickly
     const NOISE_THRESHOLD = 68;
+    let predatorDetected = false;
+    let spottingVine = null;
     const sentries = [
       { x: WORLD_W / 2 - 68, y: 200, minY: 165, maxY: 590, speed: 68, dir: 1, alert: false, r: 16 },
       { x: WORLD_W / 2 + 68, y: 520, minY: 165, maxY: 590, speed: 62, dir: -1, alert: false, r: 16 },
@@ -1736,6 +1740,18 @@
     }
 
     function drawPlayer() {
+      if (predatorDetected && spottingVine && spottingVine.tipX !== undefined) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 77, 109, 0.85)";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(spottingVine.x, spottingVine.y + spottingVine.len * 0.5);
+        ctx.lineTo(player.x, player.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
       ctx.save();
       ctx.translate(player.x, player.y);
 
@@ -1947,6 +1963,8 @@
             if (!tutorialComplete) {
               if (noiseLevel >= NOISE_THRESHOLD) {
                 zonePill.textContent = `Sentries alerted (${noiseLevel}% noise)! Quiet the belts to score safe passes.`;
+              } else if (predatorDetected && spottingVine) {
+                zonePill.textContent = `Spotted! Match the rheostat color to the nearby ${hueName(spottingVine.activeHue)} vine.`;
               } else if (!lanesSynced) {
                 zonePill.textContent = `Lanes out of sync (Δ${syncDiff.toFixed(1)}×)! Match Lane A & B speeds.`;
               } else if (closestPair && !closestPair.safe) {
@@ -2133,6 +2151,29 @@
     updateDialUIB();
           nearVine = true;
           activeZone = "Brushing a Chromatic Vine — Color Shifting!";
+        }
+      }
+
+      // Check camouflage match against nearest vine with hidden predator eyes
+      let nearestEyeVine = null;
+      let nearestEyeDist = Infinity;
+      for (const v of vines) {
+        if (!v.hasEyes || v.activeHue === undefined) continue;
+        const d = Math.hypot(player.x - v.x, player.y - (v.y + v.len * 0.5));
+        if (d < nearestEyeDist) {
+          nearestEyeDist = d;
+          nearestEyeVine = v;
+        }
+      }
+      if (nearestEyeVine) {
+        const hueDiff = Math.abs(((player.hue - nearestEyeVine.activeHue + 540) % 360) - 180);
+        predatorDetected = hueDiff > 45;
+        spottingVine = predatorDetected ? nearestEyeVine : null;
+        if (camoStatusEl) {
+          camoStatusEl.textContent = predatorDetected
+            ? `Camo: ⚠ Match ${hueName(nearestEyeVine.activeHue)}`
+            : "Camo: ✓ Hidden";
+          camoStatusEl.style.color = predatorDetected ? "#ff6b6b" : "#5efca2";
         }
       }
 
