@@ -980,19 +980,29 @@
       { x: 1080, y: 235, w: 60, h: 243, dirX: 0, dirY: 1, baseSpeed: 75, speed: 75, color: "#7bf1a8", accent: "#ff70d9", label: "South Drop Belt" },
     ];
 
-    // Cargo items riding the conveyor belts
+    // Cargo items riding the conveyor belts (with distinct weights & effective speeds)
     const cargo = [];
     const cargoColors = ["#ff5e7e", "#ffd166", "#5efca2", "#53e3ff", "#c77dff", "#ff9f1c"];
+    const weightProfiles = [
+      { label: "L", weight: 0.7, speedFactor: 1.32, size: 12 }, // Light fruit
+      { label: "M", weight: 1.0, speedFactor: 1.0,  size: 14 }, // Medium crystal
+      { label: "H", weight: 1.6, speedFactor: 0.68, size: 17 }, // Heavy crate
+    ];
     belts.forEach((b, bi) => {
-      const count = bi < 2 ? 5 : 2;
+      const count = bi < 2 ? 6 : 2;
       for (let i = 0; i < count; i++) {
         const t = (i + 0.5) / count;
+        const kind = (i + bi) % 3;
+        const profile = weightProfiles[kind];
         cargo.push({
           belt: bi,
           t,
-          kind: (i + bi) % 3, // 0 fruit, 1 crystal, 2 crate
+          kind, // 0 light fruit, 1 medium crystal, 2 heavy crate
           color: cargoColors[(i * 2 + bi) % cargoColors.length],
-          size: 13 + (i % 2) * 3,
+          size: profile.size,
+          weight: profile.weight,
+          weightLabel: profile.label,
+          speedFactor: profile.speedFactor,
           hitCooldown: 0,
           passedGate: false,
         });
@@ -1476,15 +1486,22 @@
           ctx.closePath();
           ctx.fill();
         } else {
-          // Woven jungle crate
-          ctx.fillStyle = "#d9a05b";
+          // Woven jungle crate (heavy)
+          ctx.fillStyle = "#c98b44";
           ctx.strokeStyle = c.color;
-          ctx.lineWidth = 3;
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
           ctx.roundRect(-c.size * 0.72, -c.size * 0.72, c.size * 1.44, c.size * 1.44, 4);
           ctx.fill();
           ctx.stroke();
         }
+
+        // Small weight badge (L / M / H) so player can anticipate speed differences
+        ctx.fillStyle = "rgba(10, 26, 20, 0.85)";
+        ctx.font = "bold 9px Segoe UI, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(c.weightLabel, 0, 1);
         ctx.restore();
       }
 
@@ -1926,7 +1943,7 @@
         const length = Math.abs(b.dirX) > 0 ? b.w - 48 : b.h - 48;
         const sign = Math.abs(b.dirX) > 0 ? b.dirX : b.dirY;
         const prevT = c.t;
-        c.t += (sign * b.speed * dt) / length;
+        c.t += (sign * b.speed * c.speedFactor * dt) / length;
         if (c.t > 1) { c.t -= 1; c.passedGate = false; }
         if (c.t < 0) { c.t += 1; c.passedGate = false; }
         if (c.hitCooldown > 0) c.hitCooldown -= dt;
