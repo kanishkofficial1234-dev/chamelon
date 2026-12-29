@@ -424,14 +424,27 @@
     <div class="badge">
       <h1>Chromatic Jungle</h1>
       <p>Tune the Pigment Rheostat to control belt speeds &amp; prevent cargo collisions.</p>
-      <div style="display:flex;gap:12px;margin-top:6px;font-size:11.5px;font-weight:600;">
-        <span style="color:#5efca2;">Safe Passes: <span id="safeCount">0</span></span>
+      <div style="display:flex;gap:12px;margin-top:6px;font-size:11.5px;font-weight:600;flex-wrap:wrap;">
+        <span style="color:#5efca2;">Safe Passes: <span id="safeCount">0</span>/6</span>
         <span style="color:#ff7b7b;">Collisions: <span id="collisionCount">0</span></span>
+        <span style="color:#ffd166;">Hazards: <span id="hazardCount">0</span></span>
       </div>
     </div>
     <div class="badge controls">
       <span>Move: <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> / <span class="key">Arrows</span></span>
       <span>Hue: <span id="hueSwatch" class="swatch" style="background:#5efca2;color:#5efca2;"></span></span>
+    </div>
+  </div>
+
+  <div id="victoryOverlay" class="intro-overlay hidden">
+    <div class="intro-card">
+      <div class="eyebrow">Tutorial Complete</div>
+      <h2>Jungle Mastered!</h2>
+      <p>
+        You transported every object across the conveyor belts without a single collision
+        or jungle hazard activation. You're ready to explore the Chromatic Jungle!
+      </p>
+      <button id="playAgainBtn" class="start-btn">Play Again</button>
     </div>
   </div>
 
@@ -509,6 +522,9 @@
     const zonePill = document.getElementById("zonePill");
     const safeCountEl = document.getElementById("safeCount");
     const collisionCountEl = document.getElementById("collisionCount");
+    const hazardCountEl = document.getElementById("hazardCount");
+    const victoryOverlay = document.getElementById("victoryOverlay");
+    const playAgainBtn = document.getElementById("playAgainBtn");
     const dialWrap = document.getElementById("dialWrap");
     const dialKnob = document.getElementById("dialKnob");
     const dialPointer = document.getElementById("dialPointer");
@@ -759,6 +775,31 @@
     const sparks = [];
     let safePasses = 0;
     let collisionCount = 0;
+    let hazardCount = 0;
+    let tutorialComplete = false;
+    const SAFE_GOAL = 6;
+
+    // Jungle hazards (glowing thorn/spore vents along the clearing)
+    const hazards = [
+      { x: 560, y: 355, r: 24, cooldown: 0, active: false },
+      { x: 720, y: 355, r: 24, cooldown: 0, active: false },
+      { x: 640, y: 525, r: 24, cooldown: 0, active: false },
+    ];
+
+    function resetTutorialRun() {
+      safePasses = 0;
+      collisionCount = 0;
+      hazardCount = 0;
+      tutorialComplete = false;
+      if (safeCountEl) safeCountEl.textContent = "0";
+      if (collisionCountEl) collisionCountEl.textContent = "0";
+      if (hazardCountEl) hazardCountEl.textContent = "0";
+      cargo.forEach((c) => { c.passedGate = false; c.hitCooldown = 0; });
+      hazards.forEach((h) => { h.cooldown = 0; h.active = false; });
+      victoryOverlay.classList.add("hidden");
+      zonePill.textContent = "Tutorial reset — transport 6 objects safely!";
+    }
+    playAgainBtn.addEventListener("click", resetTutorialRun);
 
     // Chromatic Vines anchored across the jungle & overhanging the walkway
     const vines = [
@@ -986,6 +1027,36 @@
         ctx.fill();
         ctx.restore();
       }
+
+      // Draw jungle hazard vents (avoid stepping on them)
+      for (const hz of hazards) {
+        const pulse = 1 + Math.sin(time * 3.5 + hz.x * 0.02) * 0.08;
+        ctx.save();
+        ctx.translate(hz.x, hz.y);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = hz.active ? "rgba(255, 80, 80, 0.45)" : "rgba(255, 190, 50, 0.22)";
+        ctx.beginPath();
+        ctx.arc(0, 0, hz.r + 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = hz.active ? "#ff4d6d" : "#4a2535";
+        ctx.strokeStyle = hz.active ? "#ffe066" : "#ff9f1c";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, hz.r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Warning spikes
+        ctx.fillStyle = "#ffe066";
+        for (let s = 0; s < 6; s++) {
+          const a = (s / 6) * Math.PI * 2 + time * 0.8;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * hz.r * 0.78, Math.sin(a) * hz.r * 0.78, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
     }
 
     function drawBelts(time) {
@@ -1143,6 +1214,36 @@
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw jungle hazard vents (avoid stepping on them)
+      for (const hz of hazards) {
+        const pulse = 1 + Math.sin(time * 3.5 + hz.x * 0.02) * 0.08;
+        ctx.save();
+        ctx.translate(hz.x, hz.y);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = hz.active ? "rgba(255, 80, 80, 0.45)" : "rgba(255, 190, 50, 0.22)";
+        ctx.beginPath();
+        ctx.arc(0, 0, hz.r + 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = hz.active ? "#ff4d6d" : "#4a2535";
+        ctx.strokeStyle = hz.active ? "#ffe066" : "#ff9f1c";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, hz.r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Warning spikes
+        ctx.fillStyle = "#ffe066";
+        for (let s = 0; s < 6; s++) {
+          const a = (s / 6) * Math.PI * 2 + time * 0.8;
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * hz.r * 0.78, Math.sin(a) * hz.r * 0.78, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
     }
@@ -1319,10 +1420,12 @@
           const dist = Math.hypot(px - pod.x, py - pod.y);
           if (dist < c.size + pod.r - 2 && c.hitCooldown <= 0) {
             collisionCount += 1;
+            safePasses = 0;
             c.hitCooldown = 0.85;
             c.passedGate = true;
             if (collisionCountEl) collisionCountEl.textContent = String(collisionCount);
-            zonePill.textContent = "Collision! Adjust the Rheostat dial to change belt speed.";
+            if (safeCountEl) safeCountEl.textContent = "0";
+            zonePill.textContent = "Collision! Safe streak reset — adjust the Rheostat dial.";
             for (let k = 0; k < 10; k++) {
               const ang = (k / 10) * Math.PI * 2 + Math.random() * 0.4;
               const spd = 70 + Math.random() * 80;
@@ -1339,8 +1442,15 @@
             }
           } else if (!c.passedGate && Math.abs(px - pod.x) < 18 && dist >= c.size + pod.r) {
             c.passedGate = true;
-            safePasses += 1;
-            if (safeCountEl) safeCountEl.textContent = String(safePasses);
+            if (!tutorialComplete) {
+              safePasses += 1;
+              if (safeCountEl) safeCountEl.textContent = String(safePasses);
+              if (safePasses >= SAFE_GOAL) {
+                tutorialComplete = true;
+                victoryOverlay.classList.remove("hidden");
+                zonePill.textContent = "Tutorial Complete! All objects transported safely.";
+              }
+            }
           }
         }
       }
@@ -1404,6 +1514,23 @@
 
       player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + vx * dt));
       player.y = Math.max(70, Math.min(WORLD_H - 35, player.y + vy * dt));
+
+      // Check jungle hazard activation by player
+      for (const hz of hazards) {
+        if (hz.cooldown > 0) {
+          hz.cooldown -= dt;
+          if (hz.cooldown <= 0) hz.active = false;
+        }
+        if (Math.hypot(player.x - hz.x, player.y - hz.y) < hz.r + player.radius * 0.5 && hz.cooldown <= 0) {
+          hz.active = true;
+          hz.cooldown = 1.4;
+          hazardCount += 1;
+          safePasses = 0;
+          if (hazardCountEl) hazardCountEl.textContent = String(hazardCount);
+          if (safeCountEl) safeCountEl.textContent = "0";
+          zonePill.textContent = "Jungle Hazard activated! Safe streak reset.";
+        }
+      }
 
       if (Math.hypot(ix, iy) > 0.1) {
         player.facing = Math.atan2(iy, ix);
