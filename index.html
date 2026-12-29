@@ -451,12 +451,15 @@
 
   <div id="victoryOverlay" class="intro-overlay hidden">
     <div class="intro-card">
-      <div class="eyebrow">Tutorial Complete</div>
-      <h2>Jungle Mastered!</h2>
+      <div class="eyebrow">Chameleon Mastery Unlocked</div>
+      <h2>Escaped the Chromatic Jungle!</h2>
       <p>
-        You transported all objects quietly across both synchronized lanes — zero collisions,
-        zero predator detections, zero sentry disturbances, and zero jungle hazards triggered!
+        You stabilized every conveyor network, stayed hidden from predator eyes, kept every sentry calm,
+        and escaped through the Sun Arch!
       </p>
+      <div style="margin:0 auto 14px;display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(255,224,102,0.18);border:1px solid #ffe066;color:#ffe066;font-size:12px;font-weight:700;">
+        ★ Achievement: Chameleon Mastery
+      </div>
       <div class="features" style="margin-bottom:20px;">
         <div class="feature"><strong>6 / 6 Safe</strong><span>All cargo delivered</span></div>
         <div class="feature"><strong>Stealth Kept</strong><span>Camo &amp; quiet dials</span></div>
@@ -2101,7 +2104,22 @@
                 if (safePasses >= SAFE_GOAL) {
                   tutorialComplete = true;
                   victoryOverlay.classList.remove("hidden");
-                  zonePill.textContent = "Tutorial Complete! All objects transported safely.";
+                  zonePill.textContent = "Chameleon Mastery Unlocked! Escaped the Chromatic Jungle.";
+                  // Final victory chromatic confetti burst
+                  for (let k = 0; k < 48; k++) {
+                    const ang = (k / 48) * Math.PI * 2 + Math.random() * 0.25;
+                    const spd = 90 + Math.random() * 190;
+                    sparks.push({
+                      x: WORLD_W / 2,
+                      y: WORLD_H / 2 - 40,
+                      vx: Math.cos(ang) * spd,
+                      vy: Math.sin(ang) * spd,
+                      r: 3.5 + Math.random() * 3.5,
+                      color: `hsl(${(k * 18) % 360}, 92%, 65%)`,
+                      life: 1.6,
+                      maxLife: 1.6,
+                    });
+                  }
                 }
               }
             }
