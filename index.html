@@ -423,7 +423,11 @@
   <div class="hud">
     <div class="badge">
       <h1>Chromatic Jungle</h1>
-      <p>Walk the central walkway, brush chromatic vines &amp; ride the conveyor belts.</p>
+      <p>Tune the Pigment Rheostat to control belt speeds &amp; prevent cargo collisions.</p>
+      <div style="display:flex;gap:12px;margin-top:6px;font-size:11.5px;font-weight:600;">
+        <span style="color:#5efca2;">Safe Passes: <span id="safeCount">0</span></span>
+        <span style="color:#ff7b7b;">Collisions: <span id="collisionCount">0</span></span>
+      </div>
     </div>
     <div class="badge controls">
       <span>Move: <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> / <span class="key">Arrows</span></span>
@@ -503,6 +507,8 @@
     const startBtn = document.getElementById("startBtn");
     const hueSwatch = document.getElementById("hueSwatch");
     const zonePill = document.getElementById("zonePill");
+    const safeCountEl = document.getElementById("safeCount");
+    const collisionCountEl = document.getElementById("collisionCount");
     const dialWrap = document.getElementById("dialWrap");
     const dialKnob = document.getElementById("dialKnob");
     const dialPointer = document.getElementById("dialPointer");
@@ -739,9 +745,20 @@
           kind: (i + bi) % 3, // 0 fruit, 1 crystal, 2 crate
           color: cargoColors[(i * 2 + bi) % cargoColors.length],
           size: 13 + (i % 2) * 3,
+          hitCooldown: 0,
+          passedGate: false,
         });
       }
     });
+
+    // Moving crossing pods that sweep across the main horizontal conveyor belts
+    const crossingPods = [
+      { x: 460, baseY: 264, amp: 52, speed: 1.5, phase: 0, r: 17, y: 264, color: "#ff5e7e" },
+      { x: 820, baseY: 449, amp: 52, speed: 1.65, phase: Math.PI * 0.7, r: 17, y: 449, color: "#ffb703" },
+    ];
+    const sparks = [];
+    let safePasses = 0;
+    let collisionCount = 0;
 
     // Chromatic Vines anchored across the jungle & overhanging the walkway
     const vines = [
@@ -926,6 +943,49 @@
         ctx.fill();
         ctx.restore();
       }
+
+      // Draw crossing pods & warning zones on the main belts
+      for (const pod of crossingPods) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 123, 123, 0.5)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pod.x, pod.baseY - pod.amp - 8);
+        ctx.lineTo(pod.x, pod.baseY + pod.amp + 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.arc(pod.x, pod.y + 4, pod.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = pod.color;
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(pod.x, pod.y, pod.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#162621";
+        ctx.beginPath();
+        ctx.arc(pod.x, pod.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw collision spark bursts
+      for (const sp of sparks) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     function drawBelts(time) {
@@ -1040,6 +1100,49 @@
           ctx.fill();
           ctx.stroke();
         }
+        ctx.restore();
+      }
+
+      // Draw crossing pods & warning zones on the main belts
+      for (const pod of crossingPods) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 123, 123, 0.5)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pod.x, pod.baseY - pod.amp - 8);
+        ctx.lineTo(pod.x, pod.baseY + pod.amp + 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.arc(pod.x, pod.y + 4, pod.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = pod.color;
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(pod.x, pod.y, pod.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#162621";
+        ctx.beginPath();
+        ctx.arc(pod.x, pod.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw collision spark bursts
+      for (const sp of sparks) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
     }
@@ -1184,14 +1287,62 @@
         beltSpeedReadout.textContent = `${speedMult.toFixed(1)}×`;
       }
 
-      // Update cargo on conveyor belts
+      // Update crossing pods
+      for (const pod of crossingPods) {
+        pod.y = pod.baseY + Math.sin(time * pod.speed + pod.phase) * pod.amp;
+      }
+
+      // Update sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.life -= dt;
+        if (sp.life <= 0) sparks.splice(i, 1);
+      }
+
+      // Update cargo on conveyor belts & check collisions with crossing pods
       for (const c of cargo) {
         const b = belts[c.belt];
         const length = Math.abs(b.dirX) > 0 ? b.w - 48 : b.h - 48;
         const sign = Math.abs(b.dirX) > 0 ? b.dirX : b.dirY;
+        const prevT = c.t;
         c.t += (sign * b.speed * dt) / length;
-        if (c.t > 1) c.t -= 1;
-        if (c.t < 0) c.t += 1;
+        if (c.t > 1) { c.t -= 1; c.passedGate = false; }
+        if (c.t < 0) { c.t += 1; c.passedGate = false; }
+        if (c.hitCooldown > 0) c.hitCooldown -= dt;
+
+        if (c.belt < 2) {
+          const px = b.x + 24 + c.t * (b.w - 48);
+          const py = b.y + b.h / 2;
+          const pod = crossingPods[c.belt];
+          const dist = Math.hypot(px - pod.x, py - pod.y);
+          if (dist < c.size + pod.r - 2 && c.hitCooldown <= 0) {
+            collisionCount += 1;
+            c.hitCooldown = 0.85;
+            c.passedGate = true;
+            if (collisionCountEl) collisionCountEl.textContent = String(collisionCount);
+            zonePill.textContent = "Collision! Adjust the Rheostat dial to change belt speed.";
+            for (let k = 0; k < 10; k++) {
+              const ang = (k / 10) * Math.PI * 2 + Math.random() * 0.4;
+              const spd = 70 + Math.random() * 80;
+              sparks.push({
+                x: px,
+                y: py,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd,
+                r: 3 + Math.random() * 2.5,
+                color: k % 2 === 0 ? "#ff6b6b" : "#ffe066",
+                life: 0.45,
+                maxLife: 0.45,
+              });
+            }
+          } else if (!c.passedGate && Math.abs(px - pod.x) < 18 && dist >= c.size + pod.r) {
+            c.passedGate = true;
+            safePasses += 1;
+            if (safeCountEl) safeCountEl.textContent = String(safePasses);
+          }
+        }
       }
 
       // Player movement
