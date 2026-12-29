@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chromatic Jungle — Chameleon Intro</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d2b24;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: #f6fffb;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Top HUD */
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .badge {
+      background: rgba(12, 34, 28, 0.72);
+      border: 1px solid rgba(114, 255, 214, 0.35);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .badge h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #5efca2, #53e3ff, #ff70d9, #ffd166);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .badge p {
+      font-size: 12px;
+      color: #c8f5e6;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+      color: #dffef3;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      display: inline-block;
+      vertical-align: middle;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .key {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    /* Intro overlay */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(16, 62, 48, 0.42), rgba(7, 22, 18, 0.82));
+      z-index: 20;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    .intro-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .intro-card {
+      max-width: 520px;
+      width: calc(100% - 32px);
+      padding: 28px 30px;
+      border-radius: 22px;
+      background: rgba(13, 38, 31, 0.88);
+      border: 1px solid rgba(114, 255, 214, 0.4);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    .intro-card .eyebrow {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #6fffe9;
+      margin-bottom: 8px;
+    }
+
+    .intro-card h2 {
+      font-size: 30px;
+      line-height: 1.15;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #6fffe9, #ffe066, #ff6bd6, #7bf1a8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .intro-card p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #d6f7ec;
+      margin-bottom: 18px;
+    }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .feature {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 12px;
+    }
+
+    .feature strong {
+      display: block;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+
+    .feature span {
+      color: #b7ebd9;
+      font-size: 11px;
+    }
+
+    .start-btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 12px 28px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0b241d;
+      background: linear-gradient(90deg, #5efca2, #53e3ff, #ffd166);
+      box-shadow: 0 8px 28px rgba(94, 252, 162, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(94, 252, 162, 0.5);
+    }
+
+    .start-btn:active {
+      transform: translateY(0);
+    }
+
+    /* Zone toast */
+    .zone-pill {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(12, 34, 28, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 13px;
+      color: #e9fff7;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      z-index: 10;
+      transition: border-color 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="world"></canvas>
+
+  <div class="hud">
+    <div class="badge">
+      <h1>Chromatic Jungle</h1>
+      <p>Walk the central walkway, brush chromatic vines &amp; ride the conveyor belts.</p>
+    </div>
+    <div class="badge controls">
+      <span>Move: <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> / <span class="key">Arrows</span></span>
+      <span>Hue: <span id="hueSwatch" class="swatch" style="background:#5efca2;color:#5efca2;"></span></span>
+    </div>
+  </div>
+
+  <div id="zonePill" class="zone-pill">Entering the Central Walkway…</div>
+
+  <div id="introOverlay" class="intro-overlay">
+    <div class="intro-card">
+      <div class="eyebrow">Welcome, Explorer</div>
+      <h2>The Chromatic Jungle</h2>
+      <p>
+        Sunlight filters through a vivid canopy onto a living path.
+        Follow the stone walkway, adapt your colors to the swaying vines,
+        and hop onto the jungle conveyor belts to glide between clearings.
+      </p>
+      <div class="features">
+        <div class="feature">
+          <strong>Central Walkway</strong>
+          <span>Mosaic path leading straight to the Sun Arch</span>
+        </div>
+        <div class="feature">
+          <strong>Chromatic Vines</strong>
+          <span>Iridescent vines that shift your chameleon hue</span>
+        </div>
+        <div class="feature">
+          <strong>Conveyor Belts</strong>
+          <span>Moving tracks carrying fruits &amp; explorers</span>
+        </div>
+      </div>
+      <button id="startBtn" class="start-btn">Enter the Jungle</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("world");
+    const ctx = canvas.getContext("2d");
+    const introOverlay = document.getElementById("introOverlay");
+    const startBtn = document.getElementById("startBtn");
+    const hueSwatch = document.getElementById("hueSwatch");
+    const zonePill = document.getElementById("zonePill");
+
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // World coordinate space (centered, responsive)
+    const WORLD_W = 1280;
+    const WORLD_H = 720;
+
+    function getTransform() {
+      const scale = Math.max(W / WORLD_W, H / WORLD_H);
+      const offsetX = (W - WORLD_W * scale) / 2;
+      const offsetY = (H - WORLD_H * scale) / 2;
+      return { scale, offsetX, offsetY };
+    }
+
+    // Input state
+    const keys = new Set();
+    window.addEventListener("keydown", (e) => {
+      keys.add(e.key.toLowerCase());
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+      if (!introOverlay.classList.contains("hidden") && ["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright","enter"," "].includes(e.key.toLowerCase())) {
+        dismissIntro();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      keys.delete(e.key.toLowerCase());
+    });
+
+    let targetPoint = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!introOverlay.classList.contains("hidden")) return;
+      const t = getTransform();
+      targetPoint = {
+        x: (e.clientX - t.offsetX) / t.scale,
+        y: (e.clientY - t.offsetY) / t.scale,
+      };
+    });
+
+    function dismissIntro() {
+      introOverlay.classList.add("hidden");
+    }
+    startBtn.addEventListener("click", dismissIntro);
+
+    // Player (Chameleon)
+    const player = {
+      x: WORLD_W / 2,
+      y: 600,
+      vx: 0,
+      vy: 0,
+      facing: 0,
+      radius: 18,
+      hue: 148,
+      targetHue: 148,
+      walkPhase: 0,
+      onBelt: false,
+    };
+
+    // Central Walkway definition
+    const walkway = {
+      x: WORLD_W / 2 - 110,
+      y: 110,
+      w: 220,
+      h: 590,
+    };
+
+    // Conveyor Belts (horizontal + flanking vertical)
+    const belts = [
+      // Top cross-belt carrying items left -> right
+      { x: 140, y: 235, w: 1000, h: 58, dirX: 1, dirY: 0, speed: 95, color: "#00e5ff", accent: "#ffe066", label: "East Canopy Belt" },
+      // Mid cross-belt carrying items right -> left
+      { x: 140, y: 420, w: 1000, h: 58, dirX: -1, dirY: 0, speed: 110, color: "#ff6bd6", accent: "#6fffe9", label: "West Bloom Belt" },
+      // Left vertical feeder belt (up)
+      { x: 140, y: 235, w: 60, h: 243, dirX: 0, dirY: -1, speed: 75, color: "#ffd166", accent: "#5efca2", label: "North Lift Belt" },
+      // Right vertical feeder belt (down)
+      { x: 1080, y: 235, w: 60, h: 243, dirX: 0, dirY: 1, speed: 75, color: "#7bf1a8", accent: "#ff70d9", label: "South Drop Belt" },
+    ];
+
+    // Cargo items riding the conveyor belts
+    const cargo = [];
+    const cargoColors = ["#ff5e7e", "#ffd166", "#5efca2", "#53e3ff", "#c77dff", "#ff9f1c"];
+    belts.forEach((b, bi) => {
+      const count = bi < 2 ? 5 : 2;
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count;
+        cargo.push({
+          belt: bi,
+          t,
+          kind: (i + bi) % 3, // 0 fruit, 1 crystal, 2 crate
+          color: cargoColors[(i * 2 + bi) % cargoColors.length],
+          size: 13 + (i % 2) * 3,
+        });
+      }
+    });
+
+    // Chromatic Vines anchored across the jungle & overhanging the walkway
+    const vines = [
+      { x: 250, y: 0, len: 210, hue: 315, amp: 24, speed: 1.15, phase: 0.2 },
+      { x: 380, y: 0, len: 265, hue: 185, amp: 30, speed: 0.95, phase: 1.4 },
+      { x: 515, y: 0, len: 195, hue: 48,  amp: 20, speed: 1.3,  phase: 2.1 },
+      { x: 640, y: 0, len: 165, hue: 145, amp: 18, speed: 1.05, phase: 0.8 },
+      { x: 765, y: 0, len: 215, hue: 280, amp: 26, speed: 1.25, phase: 3.1 },
+      { x: 900, y: 0, len: 260, hue: 18,  amp: 28, speed: 0.9,  phase: 4.0 },
+      { x: 1030, y: 0, len: 205, hue: 168, amp: 22, speed: 1.2, phase: 5.2 },
+      // Lower side draping vines near the mid walkway
+      { x: 310, y: 310, len: 175, hue: 295, amp: 16, speed: 1.1, phase: 2.6 },
+      { x: 970, y: 310, len: 175, hue: 195, amp: 16, speed: 1.1, phase: 0.9 },
+      { x: 470, y: 505, len: 120, hue: 55,  amp: 14, speed: 1.35, phase: 1.7 },
+      { x: 810, y: 505, len: 120, hue: 335, amp: 14, speed: 1.35, phase: 3.5 },
+    ];
+
+    // Background jungle trees/ferns
+    const foliage = [
+      { x: 80, y: 120, r: 95, hue: 148 },
+      { x: 180, y: 80, r: 85, hue: 162 },
+      { x: 1120, y: 90, r: 90, hue: 152 },
+      { x: 1210, y: 150, r: 95, hue: 138 },
+      { x: 65, y: 380, r: 85, hue: 142 },
+      { x: 1215, y: 390, r: 90, hue: 158 },
+      { x: 95, y: 610, r: 105, hue: 134 },
+      { x: 255, y: 660, r: 80, hue: 160 },
+      { x: 1025, y: 660, r: 82, hue: 150 },
+      { x: 1190, y: 615, r: 105, hue: 140 },
+    ];
+
+    // Flowers lining the central walkway
+    const flowers = [];
+    for (let i = 0; i < 12; i++) {
+      const y = 165 + i * 44;
+      flowers.push({ x: walkway.x - 24, y, hue: (i * 47 + 20) % 360, r: 8 + (i % 3) * 2 });
+      flowers.push({ x: walkway.x + walkway.w + 24, y, hue: (i * 53 + 190) % 360, r: 8 + ((i + 1) % 3) * 2 });
+    }
+
+    // Floating chromatic pollen / spores
+    const spores = Array.from({ length: 48 }, (_, i) => ({
+      x: Math.random() * WORLD_W,
+      y: Math.random() * WORLD_H,
+      r: 2 + Math.random() * 3.2,
+      hue: (i * 29) % 360,
+      vx: (Math.random() - 0.5) * 18,
+      vy: -8 - Math.random() * 14,
+      alpha: 0.4 + Math.random() * 0.5,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    function lerpHue(a, b, t) {
+      let diff = ((b - a + 540) % 360) - 180;
+      return (a + diff * t + 360) % 360;
+    }
+
+    function drawBackground(time) {
+      const bg = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+      bg.addColorStop(0, "#104c3b");
+      bg.addColorStop(0.5, "#145940");
+      bg.addColorStop(1, "#0d392b");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Sunbeams piercing the canopy
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const bx = 260 + i * 240 + Math.sin(time * 0.3 + i) * 18;
+        const beam = ctx.createLinearGradient(bx, 0, bx + 120, WORLD_H);
+        beam.addColorStop(0, "rgba(255, 245, 160, 0.14)");
+        beam.addColorStop(0.6, "rgba(110, 255, 210, 0.05)");
+        beam.addColorStop(1, "rgba(110, 255, 210, 0)");
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(bx - 55, 0);
+        ctx.lineTo(bx + 75, 0);
+        ctx.lineTo(bx + 240, WORLD_H);
+        ctx.lineTo(bx + 15, WORLD_H);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Ground clearing rings
+      ctx.fillStyle = "rgba(46, 140, 88, 0.32)";
+      ctx.beginPath();
+      ctx.ellipse(WORLD_W / 2, WORLD_H / 2 + 20, 480, 285, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Decorative leafy canopy mounds
+      for (const f of foliage) {
+        const grad = ctx.createRadialGradient(f.x - f.r * 0.2, f.y - f.r * 0.2, f.r * 0.1, f.x, f.y, f.r);
+        grad.addColorStop(0, `hsla(${f.hue}, 72%, 44%, 0.92)`);
+        grad.addColorStop(1, `hsla(${f.hue - 10}, 68%, 22%, 0.95)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawWalkway(time) {
+      const { x, y, w, h } = walkway;
+
+      // Soft shadow beneath walkway
+      ctx.fillStyle = "rgba(4, 18, 14, 0.45)";
+      ctx.fillRect(x - 10, y + 6, w + 20, h);
+
+      // Stone border rails
+      ctx.fillStyle = "#c9b88c";
+      ctx.fillRect(x - 8, y, w + 16, h);
+
+      // Warm central paving
+      const pGrad = ctx.createLinearGradient(x, y, x + w, y);
+      pGrad.addColorStop(0, "#e2d5b3");
+      pGrad.addColorStop(0.5, "#f5ecd3");
+      pGrad.addColorStop(1, "#e2d5b3");
+      ctx.fillStyle = pGrad;
+      ctx.fillRect(x, y, w, h);
+
+      // Chromatic mosaic center stripe tiles
+      const tileH = 42;
+      for (let ty = y + 10; ty < y + h - 20; ty += tileH) {
+        const idx = Math.floor((ty - y) / tileH);
+        const hue = (idx * 34 + time * 16) % 360;
+        ctx.fillStyle = `hsla(${hue}, 78%, 62%, 0.85)`;
+        ctx.beginPath();
+        ctx.roundRect(WORLD_W / 2 - 22, ty, 44, 24, 6);
+        ctx.fill();
+
+        // Side stone joints
+        ctx.strokeStyle = "rgba(110, 96, 68, 0.25)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 8, ty + 12);
+        ctx.lineTo(WORLD_W / 2 - 30, ty + 12);
+        ctx.moveTo(WORLD_W / 2 + 30, ty + 12);
+        ctx.lineTo(x + w - 8, ty + 12);
+        ctx.stroke();
+      }
+
+      // Glowing Sun Arch at the far end of the central walkway
+      const archX = WORLD_W / 2;
+      const archY = 122;
+      const glow = ctx.createRadialGradient(archX, archY - 22, 10, archX, archY - 22, 110);
+      glow.addColorStop(0, "rgba(255, 232, 120, 0.7)");
+      glow.addColorStop(0.5, "rgba(94, 252, 162, 0.25)");
+      glow.addColorStop(1, "rgba(94, 252, 162, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(archX, archY - 22, 110, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#f2c14e";
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.arc(archX, archY + 8, 92, Math.PI, 0);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#fff1b5";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(archX, archY + 8, 92, Math.PI, 0);
+      ctx.stroke();
+
+      // Walkway lantern blossoms
+      for (const fl of flowers) {
+        const pulse = 1 + Math.sin(time * 2.5 + fl.y * 0.05) * 0.08;
+        ctx.save();
+        ctx.translate(fl.x, fl.y);
+        ctx.scale(pulse, pulse);
+        for (let p = 0; p < 5; p++) {
+          const ang = (p / 5) * Math.PI * 2 + time * 0.15;
+          ctx.fillStyle = `hsl(${fl.hue}, 88%, 68%)`;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * fl.r * 0.7, Math.sin(ang) * fl.r * 0.7, fl.r * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#fff5b8";
+        ctx.beginPath();
+        ctx.arc(0, 0, fl.r * 0.38, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawBelts(time) {
+      for (const b of belts) {
+        // Metallic frame shadow
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.beginPath();
+        ctx.roundRect(b.x - 4, b.y + 4, b.w + 8, b.h + 4, 10);
+        ctx.fill();
+
+        // Outer brass/stone rail
+        ctx.fillStyle = "#2b3d38";
+        ctx.strokeStyle = "#d9b45a";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(b.x, b.y, b.w, b.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Animated chevron slats
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(b.x + 4, b.y + 4, b.w - 8, b.h - 8, 5);
+        ctx.clip();
+
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 4;
+        ctx.globalAlpha = 0.85;
+
+        const spacing = 36;
+        if (Math.abs(b.dirX) > 0) {
+          const offset = ((time * b.speed * b.dirX) % spacing + spacing) % spacing;
+          for (let px = b.x - spacing + offset; px < b.x + b.w + spacing; px += spacing) {
+            ctx.beginPath();
+            ctx.moveTo(px - 10 * b.dirX, b.y + 10);
+            ctx.lineTo(px + 8 * b.dirX, b.y + b.h / 2);
+            ctx.lineTo(px - 10 * b.dirX, b.y + b.h - 10);
+            ctx.stroke();
+          }
+        } else {
+          const offset = ((time * b.speed * b.dirY) % spacing + spacing) % spacing;
+          for (let py = b.y - spacing + offset; py < b.y + b.h + spacing; py += spacing) {
+            ctx.beginPath();
+            ctx.moveTo(b.x + 10, py - 10 * b.dirY);
+            ctx.lineTo(b.x + b.w / 2, py + 8 * b.dirY);
+            ctx.lineTo(b.x + b.w - 10, py - 10 * b.dirY);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // End rollers
+        const rollers = Math.abs(b.dirX) > 0
+          ? [{ cx: b.x + 10, cy: b.y + b.h / 2 }, { cx: b.x + b.w - 10, cy: b.y + b.h / 2 }]
+          : [{ cx: b.x + b.w / 2, cy: b.y + 10 }, { cx: b.x + b.w / 2, cy: b.y + b.h - 10 }];
+        for (const r of rollers) {
+          ctx.fillStyle = b.accent;
+          ctx.beginPath();
+          ctx.arc(r.cx, r.cy, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#182b26";
+          ctx.beginPath();
+          ctx.arc(r.cx, r.cy, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Draw cargo items moving on belts
+      for (const c of cargo) {
+        const b = belts[c.belt];
+        const px = Math.abs(b.dirX) > 0
+          ? b.x + 24 + c.t * (b.w - 48)
+          : b.x + b.w / 2;
+        const py = Math.abs(b.dirY) > 0
+          ? b.y + 24 + c.t * (b.h - 48)
+          : b.y + b.h / 2;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath();
+        ctx.ellipse(0, c.size * 0.5, c.size * 0.85, c.size * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (c.kind === 0) {
+          // Glowing jungle fruit
+          ctx.fillStyle = c.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, c.size * 0.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#7bf1a8";
+          ctx.beginPath();
+          ctx.ellipse(4, -c.size * 0.75, 6, 3, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (c.kind === 1) {
+          // Chromatic crystal
+          ctx.fillStyle = c.color;
+          ctx.beginPath();
+          ctx.moveTo(0, -c.size);
+          ctx.lineTo(c.size * 0.7, 0);
+          ctx.lineTo(0, c.size);
+          ctx.lineTo(-c.size * 0.7, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Woven jungle crate
+          ctx.fillStyle = "#d9a05b";
+          ctx.strokeStyle = c.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(-c.size * 0.72, -c.size * 0.72, c.size * 1.44, c.size * 1.44, 4);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawVines(time) {
+      for (const v of vines) {
+        const hue = (v.hue + Math.sin(time * 0.8 + v.phase) * 32 + 360) % 360;
+        const segments = 10;
+        const pts = [];
+        for (let i = 0; i <= segments; i++) {
+          const frac = i / segments;
+          const sway = Math.sin(time * v.speed + v.phase + frac * 2.4) * v.amp * frac;
+          pts.push({
+            x: v.x + sway,
+            y: v.y + frac * v.len,
+          });
+        }
+
+        // Glow under vine
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.strokeStyle = `hsla(${hue}, 95%, 65%, 0.28)`;
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+
+        // Vine stem
+        ctx.strokeStyle = `hsl(${hue}, 82%, 52%)`;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
+        // Chromatic leaves along the vine
+        for (let i = 1; i < pts.length; i++) {
+          const p = pts[i];
+          const side = i % 2 === 0 ? 1 : -1;
+          const leafHue = (hue + i * 16) % 360;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(side * 0.75 + Math.sin(time * 2 + i) * 0.12);
+          ctx.fillStyle = `hsl(${leafHue}, 90%, 62%)`;
+          ctx.beginPath();
+          ctx.ellipse(side * 10, 0, 11, 5.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // Save tip for player color matching
+        v.tipX = pts[pts.length - 1].x;
+        v.tipY = pts[pts.length - 1].y;
+        v.activeHue = hue;
+      }
+    }
+
+    function drawPlayer() {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+
+      // Soft ground shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 18, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.rotate(player.facing);
+
+      const bob = Math.sin(player.walkPhase) * 2;
+      const bodyColor = `hsl(${player.hue}, 88%, 58%)`;
+      const stripeColor = `hsl(${(player.hue + 48) % 360}, 95%, 72%)`;
+
+      // Curled tail
+      ctx.strokeStyle = bodyColor;
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(-20, bob * 0.5, 7, 0.2, Math.PI * 1.65);
+      ctx.stroke();
+
+      // Body
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Chromatic dorsal stripes
+      ctx.fillStyle = stripeColor;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.ellipse(i * 6, 0, 2.5, 8.5 - Math.abs(i) * 1.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Head
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.ellipse(16, 0, 9, 8.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive eyes
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(18, -5.5, 3.6, 0, Math.PI * 2);
+      ctx.arc(18, 5.5, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#10241d";
+      ctx.beginPath();
+      ctx.arc(19.2, -5.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(19.2, 5.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawSpores(time, dt) {
+      for (const s of spores) {
+        s.x += (s.vx + Math.sin(time + s.phase) * 10) * dt;
+        s.y += s.vy * dt;
+        if (s.y < -10) {
+          s.y = WORLD_H + 10;
+          s.x = Math.random() * WORLD_W;
+        }
+        if (s.x < -10) s.x = WORLD_W + 10;
+        if (s.x > WORLD_W + 10) s.x = -10;
+
+        ctx.fillStyle = `hsla(${(s.hue + time * 20) % 360}, 95%, 74%, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function update(dt, time) {
+      // Update cargo on conveyor belts
+      for (const c of cargo) {
+        const b = belts[c.belt];
+        const length = Math.abs(b.dirX) > 0 ? b.w - 48 : b.h - 48;
+        const sign = Math.abs(b.dirX) > 0 ? b.dirX : b.dirY;
+        c.t += (sign * b.speed * dt) / length;
+        if (c.t > 1) c.t -= 1;
+        if (c.t < 0) c.t += 1;
+      }
+
+      // Player movement
+      let ix = 0;
+      let iy = 0;
+      if (keys.has("w") || keys.has("arrowup")) iy -= 1;
+      if (keys.has("s") || keys.has("arrowdown")) iy += 1;
+      if (keys.has("a") || keys.has("arrowleft")) ix -= 1;
+      if (keys.has("d") || keys.has("arrowright")) ix += 1;
+
+      if (ix !== 0 || iy !== 0) {
+        targetPoint = null;
+        const len = Math.hypot(ix, iy);
+        ix /= len;
+        iy /= len;
+      } else if (targetPoint) {
+        const dx = targetPoint.x - player.x;
+        const dy = targetPoint.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 8) {
+          ix = dx / dist;
+          iy = dy / dist;
+        } else {
+          targetPoint = null;
+        }
+      }
+
+      const moveSpeed = 225;
+      let vx = ix * moveSpeed;
+      let vy = iy * moveSpeed;
+
+      // Check conveyor belt push
+      let activeZone = "Exploring the Jungle Canopy";
+      player.onBelt = false;
+      for (const b of belts) {
+        if (
+          player.x >= b.x &&
+          player.x <= b.x + b.w &&
+          player.y >= b.y &&
+          player.y <= b.y + b.h
+        ) {
+          vx += b.dirX * b.speed;
+          vy += b.dirY * b.speed;
+          player.onBelt = true;
+          activeZone = `Riding the ${b.label}`;
+          break;
+        }
+      }
+
+      if (
+        !player.onBelt &&
+        player.x >= walkway.x &&
+        player.x <= walkway.x + walkway.w &&
+        player.y >= walkway.y &&
+        player.y <= walkway.y + walkway.h
+      ) {
+        activeZone = "Central Walkway — Leading to the Sun Arch";
+      }
+
+      player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + vx * dt));
+      player.y = Math.max(70, Math.min(WORLD_H - 35, player.y + vy * dt));
+
+      if (Math.hypot(ix, iy) > 0.1) {
+        player.facing = Math.atan2(iy, ix);
+        player.walkPhase += dt * 13;
+      }
+
+      // Check proximity to chromatic vines for color shifting
+      let nearVine = false;
+      for (const v of vines) {
+        if (v.tipX === undefined) continue;
+        const dist = Math.hypot(player.x - v.tipX, player.y - v.tipY);
+        if (dist < 78) {
+          player.targetHue = v.activeHue;
+          nearVine = true;
+          activeZone = "Brushing a Chromatic Vine — Color Shifting!";
+        }
+      }
+
+      player.hue = lerpHue(player.hue, player.targetHue, dt * (nearVine ? 4.5 : 1.0));
+      const cssHue = `hsl(${Math.round(player.hue)}, 88%, 58%)`;
+      hueSwatch.style.background = cssHue;
+      hueSwatch.style.color = cssHue;
+      zonePill.textContent = activeZone;
+      zonePill.style.borderColor = `hsla(${Math.round(player.hue)}, 85%, 65%, 0.55)`;
+    }
+
+    let lastTime = performance.now();
+    function frame(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      const time = now / 1000;
+
+      update(dt, time);
+
+      ctx.save();
+      ctx.fillStyle = "#0b241d";
+      ctx.fillRect(0, 0, W, H);
+      const { scale, offsetX, offsetY } = getTransform();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      drawBackground(time);
+      drawWalkway(time);
+      drawBelts(time);
+      drawPlayer();
+      drawVines(time);
+      drawSpores(time, dt);
+
+      ctx.restore();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
