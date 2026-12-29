@@ -2054,10 +2054,10 @@
         if (c.t < 0) { c.t += 1; c.passedGate = false; }
         if (c.hitCooldown > 0) c.hitCooldown -= dt;
 
-        if (c.belt < 2) {
+        if (c.belt === 0 || c.belt === 1 || (c.belt === 4 && crossingPods[2])) {
           const px = b.x + 24 + c.t * (b.w - 48);
           const py = b.y + b.h / 2;
-          const pod = crossingPods[c.belt];
+          const pod = c.belt === 4 ? crossingPods[2] : crossingPods[c.belt];
           const dist = Math.hypot(px - pod.x, py - pod.y);
           if (dist < c.size + pod.r - 2 && c.hitCooldown <= 0) {
             collisionCount += 1;
